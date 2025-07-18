@@ -20,6 +20,9 @@ public class Users {
     @Column(nullable = false)
     private String fullName;
 
+    @Column(nullable = false)
+    private String contact;
+
     @Column(unique = true, nullable = false)
     private String email;
 
@@ -39,4 +42,7 @@ public class Users {
 
     @Column
     private LocalDateTime lastLogin; // Tracks the last time the user logged in
+
+    @Column(nullable = false)
+    private boolean isVerified = false; // ✅ Indicates if tied to a completed order
 }

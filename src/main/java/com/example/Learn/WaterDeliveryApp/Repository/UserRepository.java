@@ -19,6 +19,8 @@ public interface UserRepository extends JpaRepository<Users, Long> {
     // ✅ New Queries
     List<Users> findByPreferredSupplierId(Long supplierId); // Find users preferring a specific supplier
 
+
+
     @Query("SELECT u FROM Users u WHERE u.preferredDeliveryTime = :time")
     List<Users> findByPreferredDeliveryTime(@Param("time") String preferredDeliveryTime);
 

@@ -44,6 +44,14 @@
       z-index: 1000;
       backdrop-filter: blur(5px);
     }
+    @media (max-width: 767px) {
+  .header-btn {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+  }
+  .header-btn .full-text { display: none; }
+  .header-btn .short-text { display: inline; }
+}
   </style>
 </head>
 <body class="relative">
@@ -54,20 +62,23 @@
 
 <!-- Header -->
 <header class="bg-white/90 backdrop-blur-sm shadow-lg fixed w-full z-20">
-  <div class="container mx-auto px-4 py-6 flex justify-between items-center">
-    <div class="flex items-center">
-      <i class="fas fa-tint text-blue-600 text-3xl mr-2"></i>
-      <h1 class="text-2xl font-bold text-blue-800">AquaFlow</h1>
+  <div class="container mx-auto px-4 py-4 flex items-center overflow-x-auto whitespace-nowrap">
+    <div class="flex items-center flex-shrink-0">
+      <i class="fas fa-tint text-blue-600 text-2xl mr-2"></i>
+      <h1 class="text-xl font-bold text-blue-800">AquaFlow</h1>
     </div>
-    <div class="flex items-center gap-4">
-      <button id="infoPopupBtn" class="text-blue-600 hover:text-blue-800 transition">
-        <i class="fas fa-info-circle text-xl"></i>
+    <div class="flex items-center gap-2 md:gap-4 ml-auto">
+      <button id="infoPopupBtn" class="text-blue-600 hover:text-blue-800 transition flex-shrink-0">
+        <i class="fas fa-info-circle text-lg"></i>
       </button>
-      <a href="/orders/my-orders" class="bg-purple-500 text-white px-4 py-2 rounded-full hover:bg-purple-600 transition transform hover:scale-105 text-sm md:px-6 md:text-base">
-        <i class="fas fa-history mr-2"></i>Order History
+      <a href="/orders/my-orders" class="bg-purple-500 text-white px-2 py-1 rounded-full hover:bg-purple-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
+        <i class="fas fa-history mr-1"></i><span class="hidden md:inline">Order History</span><span class="md:hidden">History</span>
       </a>
-      <a href="/reviews" class="bg-green-500 text-white px-4 py-2 rounded-full hover:bg-green-600 transition transform hover:scale-105 text-sm md:px-6 md:text-base">
-        <i class="fas fa-star mr-2"></i>Leave a Review
+      <a href="/reviews" class="bg-green-500 text-white px-2 py-1 rounded-full hover:bg-green-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
+        <i class="fas fa-star mr-1"></i><span class="hidden md:inline">Leave a Review</span><span class="md:hidden">Review</span>
+      </a>
+      <a href="/logout" class="bg-red-500 text-white px-2 py-1 rounded-full hover:bg-red-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
+        <i class="fas fa-sign-out-alt mr-1"></i><span class="hidden md:inline">Logout</span><span class="md:hidden">Logout</span>
       </a>
     </div>
   </div>

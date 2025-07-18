@@ -3,6 +3,7 @@ package com.example.Learn.WaterDeliveryApp.Services;
 import com.example.Learn.WaterDeliveryApp.Entity.Order;
 import com.example.Learn.WaterDeliveryApp.Entity.OrderStatus;
 import com.example.Learn.WaterDeliveryApp.Entity.Supplier;
+import com.example.Learn.WaterDeliveryApp.Entity.Users;
 import com.example.Learn.WaterDeliveryApp.Repository.OrderRepository;
 import com.example.Learn.WaterDeliveryApp.Repository.SupplierRepository;
 import com.example.Learn.WaterDeliveryApp.Repository.UserRepository;
@@ -53,30 +54,76 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<Order> getPendingDeliveries(Long supplierId) {
-        return supplierRepository.findById(supplierId)
-                .map(supplier -> orderRepository.findBySupplierAndOrderStatusNot(supplier, OrderStatus.DELIVERED))
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
+    public List<Order> getPendingDeliveries(Long userId) {
+        logger.info("Fetching pending deliveries for userId: {}", userId);
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> {
+                    logger.error("User not found for userId: {}", userId);
+                    return new RuntimeException("User not found");
+                });
+        logger.info("Found user: {}, role: {}", user.getEmail(), user.getRole());
+
+        Supplier supplier = supplierRepository.findByUsersId(userId)
+                .orElseThrow(() -> {
+                    logger.error("Supplier not found for usersId: {}", userId);
+                    return new RuntimeException("Supplier not found");
+                });
+        logger.info("Found supplier: {} (users_id: {})", supplier.getName(), userId);
+
+        List<Order> pendingOrders = orderRepository.findBySupplierAndOrderStatusNot(supplier, OrderStatus.DELIVERED);
+        logger.info("Retrieved {} pending orders for supplier: {}", pendingOrders.size(), supplier.getName());
+        return pendingOrders;
     }
 
+
     @Transactional
-    public Order placeOrder(Order order) {
+    public Order placeOrder(Order order, Long supplierId, Long consumerUserId) {
+        logger.info("Attempting to place order for consumerUserId: {}, supplierId: {}", consumerUserId, supplierId);
+
+        Users consumer = userRepository.findById(consumerUserId)
+                .orElseThrow(() -> {
+                    logger.error("Consumer not found for userId: {}", consumerUserId);
+                    return new RuntimeException("Consumer not found");
+                });
+        logger.info("Found consumer: {}", consumer.getEmail());
+
+        Supplier supplier = supplierRepository.findById(supplierId)
+                .orElseThrow(() -> {
+                    logger.error("Supplier not found for supplierId: {}", supplierId);
+                    return new RuntimeException("Supplier not found");
+                });
+        logger.info("Found supplier: {} (users_id: {})", supplier.getName(), supplier.getUsers().getId());
+
+        if (!supplier.isAvailable()) {
+            logger.warn("Supplier {} is not available", supplier.getName());
+            throw new RuntimeException("Supplier is not available");
+        }
+
+        order.setConsumer(consumer);
+        order.setSupplier(supplier);
         order.setOrderStatus(OrderStatus.PENDING);
-        order.setConfirmed(false); // ✅ Default to unconfirmed
+        order.setConfirmed(false);
+        logger.info("Order set with consumer: {}, supplier: {}, status: PENDING, confirmed: false",
+                consumer.getEmail(), supplier.getName());
 
         // Apply promotion discount if available
-        Supplier supplier = order.getSupplier();
         if (supplier.getPromotionCode() != null && supplier.getPromotionExpiry() != null &&
                 supplier.getPromotionExpiry().isAfter(LocalDateTime.now())) {
             double discount = supplier.getPromotionDiscount() / 100.0;
             order.setTotalPrice(order.getQuantity() * order.getPricePerLitre() * (1 - discount));
-            logger.info("Applied promotion {} with {}% discount to order.", supplier.getPromotionCode(), supplier.getPromotionDiscount());
+            logger.info("Applied promotion {} with {}% discount to order. Total price: {}",
+                    supplier.getPromotionCode(), supplier.getPromotionDiscount(), order.getTotalPrice());
         } else {
             order.setTotalPrice(order.getQuantity() * order.getPricePerLitre());
+            logger.info("No promotion applied. Total price: {}", order.getTotalPrice());
         }
 
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        logger.info("Order saved successfully with ID: {}", savedOrder.getId());
+        return savedOrder;
     }
+
+
 
     @Transactional(readOnly = true)
     public List<Order> getOrdersByTotalPrice(Long totalPrice) {

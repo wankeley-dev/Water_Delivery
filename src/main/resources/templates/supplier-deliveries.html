@@ -86,6 +86,7 @@
         <thead class="bg-blue-100">
         <tr>
           <th class="p-4 text-left text-sm font-semibold text-blue-700"><i class="fas fa-users mr-2"></i>Customer</th>
+          <th class="p-4 text-left text-sm font-semibold text-blue-700"><i class="fas fa-phone mr-2"></i>Contact</th>
           <th class="p-4 text-left text-sm font-semibold text-blue-700"><i class="fas fa-calendar mr-2"></i>Order Date</th>
           <th class="p-4 text-left text-sm font-semibold text-blue-700"><i class="fas fa-tint mr-2"></i>Water Type</th>
           <th class="p-4 text-left text-sm font-semibold text-blue-700"><i class="fas fa-water mr-2"></i>Quantity (L)</th>
@@ -100,6 +101,7 @@
         <tbody>
         <tr th:each="order : ${orders}" class="hover:bg-blue-50 transition-colors duration-200">
           <td class="p-4 text-sm text-gray-700" th:text="${order.consumer.fullName}"></td>
+          <td class="p-4 text-sm text-gray-700" th:text="${order.consumer.contact}"></td>
           <td class="p-4 text-sm text-gray-700" th:text="${#temporals.format(order.orderDate, 'yyyy-MM-dd HH:mm')}"></td>
           <td class="p-4 text-sm text-gray-700" th:text="${order.waterType}"></td>
           <td class="p-4 text-sm text-gray-700" th:text="${order.quantity}"></td>

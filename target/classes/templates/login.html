@@ -135,7 +135,10 @@
         <label class="form-label">Password</label>
         <div class="input-group">
           <span class="input-group-text">🔒</span>
-          <input type="password" class="form-control" name="password" required>
+          <input type="password" class="form-control" name="password" id="password" required>
+          <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+            <span class="toggle-icon">👁️</span>
+          </button>
         </div>
       </div>
       <button type="submit" class="btn btn-primary w-100">Sign In</button>
@@ -148,4 +151,19 @@
 </div>
 <div class="wave"></div>
 </body>
+
+<script>
+    document.getElementById('togglePassword').addEventListener('click', function () {
+        const passwordInput = document.getElementById('password');
+        const toggleIcon = this.querySelector('.toggle-icon');
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.textContent = '👁️‍🗨️'; // Eye with slash for "hide"
+        } else {
+            passwordInput.type = 'password';
+            toggleIcon.textContent = '👁️'; // Eye for "show"
+        }
+    });
+</script>
 </html>

@@ -34,7 +34,7 @@ public class Order {
     @Column(nullable = false)
     private OrderStatus orderStatus;
 
-    // ✅ New Fields
+
     @Column
     private String preferredDeliveryTime; // e.g., "Morning", "Afternoon", "Evening"
 

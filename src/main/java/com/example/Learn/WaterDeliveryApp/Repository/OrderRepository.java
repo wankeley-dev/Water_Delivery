@@ -7,6 +7,7 @@ import com.example.Learn.WaterDeliveryApp.Entity.OrderStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findBySupplier(Supplier supplier);
@@ -15,6 +16,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     int countBySupplierIdAndOrderStatus(Long supplierId, OrderStatus orderStatus);
     List<Order> findBySupplierAndOrderStatusNot(Supplier supplier, OrderStatus orderStatus);
     List<Order> findByTotalPriceGreaterThanEqual(Long totalPrice);
+
+    List<Order> findByConsumerAndSupplierAndOrderStatus(Users consumer, Supplier supplier, OrderStatus orderStatus);
 
     // ✅ New Queries
     List<Order> findByPreferredDeliveryTime(String preferredDeliveryTime);

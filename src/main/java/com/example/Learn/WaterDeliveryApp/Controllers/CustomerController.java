@@ -1,11 +1,13 @@
 package com.example.Learn.WaterDeliveryApp.Controllers;
 
+import com.example.Learn.WaterDeliveryApp.Entity.OrderStatus;
 import com.example.Learn.WaterDeliveryApp.Entity.Review;
 import com.example.Learn.WaterDeliveryApp.Entity.Supplier;
 import com.example.Learn.WaterDeliveryApp.Entity.Users;
 import com.example.Learn.WaterDeliveryApp.Repository.ReviewRepository;
 import com.example.Learn.WaterDeliveryApp.Repository.SupplierRepository;
 import com.example.Learn.WaterDeliveryApp.Repository.UserRepository;
+import com.example.Learn.WaterDeliveryApp.Services.OrderService;
 import com.example.Learn.WaterDeliveryApp.Services.SupplierService;
 import com.example.Learn.WaterDeliveryApp.Services.UserService;
 import lombok.RequiredArgsConstructor;
@@ -41,20 +43,25 @@ public class CustomerController {
         }
 
         List<Supplier> suppliers;
-        if (location != null && !location.isEmpty()) {
-            suppliers = supplierRepository.searchByLocation(location);
-        } else {
-            suppliers = supplierRepository.findByIsAvailableTrue(); // ✅ Only show available suppliers
-        }
+        try {
+            if (location != null && !location.trim().isEmpty()) {
+                suppliers = supplierRepository.searchByLocation(location.trim());
+            } else {
+                suppliers = supplierRepository.findByIsAvailableTrue();
+            }
 
-        // Attach rating, latest review, and promotion details
-        for (Supplier supplier : suppliers) {
-            List<Review> reviews = reviewRepository.findBySupplier(supplier);
-            supplier.setAverageRating(reviews.stream()
-                    .mapToInt(Review::getRating)
-                    .average()
-                    .orElse(0));
-            supplier.setLatestReview(reviews.isEmpty() ? null : reviews.get(0));
+            // Attach rating and latest review
+            for (Supplier supplier : suppliers) {
+                List<Review> reviews = reviewRepository.findBySupplier(supplier);
+                supplier.setAverageRating(reviews.stream()
+                        .mapToInt(Review::getRating)
+                        .average()
+                        .orElse(0));
+                supplier.setLatestReview(reviews.isEmpty() ? null : reviews.get(0));
+            }
+        } catch (Exception e) {
+            model.addAttribute("error", "Failed to load suppliers: " + e.getMessage());
+            suppliers = List.of();
         }
 
         // Add user preferences
@@ -69,9 +76,6 @@ public class CustomerController {
         model.addAttribute("suppliers", suppliers);
         return "customer-dashboard";
     }
-
-
-
 
     @GetMapping("/order/{id}")
     @Transactional(readOnly = true)
@@ -94,7 +98,6 @@ public class CustomerController {
         }
     }
 
-    // ✅ New Endpoint: Show Profile Edit Page
     @GetMapping("/profile/edit")
     @Transactional(readOnly = true)
     public String showProfileEditPage(Model model, Principal principal) {
@@ -106,14 +109,13 @@ public class CustomerController {
         Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        List<Supplier> suppliers = supplierRepository.findAll(); // For supplier dropdown
+        List<Supplier> suppliers = supplierRepository.findAll();
 
         model.addAttribute("user", user);
         model.addAttribute("suppliers", suppliers);
         return "profile-edit";
     }
 
-    // ✅ New Endpoint: Update Profile Preferences
     @PostMapping("/profile/update")
     @Transactional
     public String updateProfilePreferences(@RequestParam("preferredSupplierId") Long preferredSupplierId,

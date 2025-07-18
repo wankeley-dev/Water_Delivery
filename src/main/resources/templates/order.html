@@ -75,7 +75,7 @@
         <h2 class="text-3xl font-bold text-blue-800 mb-8 text-center">Place an Order</h2>
 
         <!-- Promotion Display -->
-        <div th:if="${supplier.promotionCode != null && !supplier.promotionCode.isEmpty() && supplier.promotionExpiry != null && supplier.promotionExpiry > currentTime}"
+        <div th:if="${supplier.promotionCode != null and !supplier.promotionCode.isEmpty() and supplier.promotionDiscount != 0 and supplier.promotionExpiry != null and supplier.promotionExpiry > currentTime}"
              class="mb-6 text-center text-green-600">
             <i class="fas fa-gift mr-2"></i>Use promo code <strong th:text="${supplier.promotionCode}"></strong> for <span th:text="${supplier.promotionDiscount} + '%'"></span> off!
         </div>
@@ -167,11 +167,13 @@
 </div>
 
 <!-- JavaScript -->
-<script>
+<script th:inline="javascript">
     const popup = document.getElementById('infoPopup');
     const popupBtn = document.getElementById('infoPopupBtn');
     const closeBtn = document.getElementById('closePopup');
-    const discount = ${supplier.promotionDiscount != null && supplier.promotionExpiry > #temporals.now() ? supplier.promotionDiscount : 0} / 100;
+
+    // ✅ Safe Thymeleaf evaluation for promotion
+const discount = /*[[${(supplier.promotionDiscount != 0 and supplier.promotionExpiry != null and supplier.promotionExpiry > T(java.time.LocalDateTime).now()) ? supplier.promotionDiscount : 0}]]*/ 0 / 100;
 
     popupBtn.onclick = () => popup.style.display = 'block';
     closeBtn.onclick = () => popup.style.display = 'none';

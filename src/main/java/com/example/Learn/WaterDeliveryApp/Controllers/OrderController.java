@@ -50,38 +50,51 @@ public class OrderController {
     }
 
     @PostMapping("/addOrders")
-    public String placeOrder(@RequestParam("supplierId") Long supplierId,
-                             @RequestParam("quantity") Long quantity,
-                             @RequestParam("deliveryAddress") String deliveryAddress,
-                             @RequestParam("waterType") String waterType,
-                             @RequestParam("pricePerLitre") Double pricePerLitre,
-                             @RequestParam("preferredDeliveryTime") String preferredDeliveryTime,
-                             Principal principal,
-                             RedirectAttributes redirectAttributes) {
+    public String placeOrder(
+            @RequestParam("supplierId") Long supplierId,
+            @RequestParam("quantity") Long quantity,
+            @RequestParam("deliveryAddress") String deliveryAddress,
+            @RequestParam("waterType") String waterType,
+            @RequestParam("pricePerLitre") Double pricePerLitre,
+            @RequestParam("preferredDeliveryTime") String preferredDeliveryTime,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+
+        logger.info("Received order request: supplierId={}, quantity={}, deliveryAddress={}, waterType={}, pricePerLitre={}, preferredDeliveryTime={}",
+                supplierId, quantity, deliveryAddress, waterType, pricePerLitre, preferredDeliveryTime);
+
         String email = principal.getName();
+        logger.info("Authenticated user email: {}", email);
         Optional<Users> user = userRepository.findByEmail(email);
 
         if (user.isPresent()) {
-            Supplier supplier = supplierRepository.findById(supplierId)
-                    .orElseThrow(() -> new RuntimeException("Supplier not found"));
+            logger.info("User found: {}", user.get().getEmail());
+            try {
+                Order order = new Order();
+                order.setOrderDate(LocalDateTime.now());
+                order.setDeliveryAddress(deliveryAddress);
+                order.setWaterType(waterType);
+                order.setQuantity(quantity);
+                order.setPricePerLitre(pricePerLitre);
+                order.setPreferredDeliveryTime(preferredDeliveryTime);
+                logger.info("Order object created: deliveryAddress={}, waterType={}, quantity={}, pricePerLitre={}, preferredDeliveryTime={}",
+                        deliveryAddress, waterType, quantity, pricePerLitre, preferredDeliveryTime);
 
-            Order order = new Order();
-            order.setConsumer(user.get());
-            order.setSupplier(supplier);
-            order.setOrderDate(LocalDateTime.now());
-            order.setDeliveryAddress(deliveryAddress);
-            order.setWaterType(waterType);
-            order.setQuantity(quantity);
-            order.setPricePerLitre(pricePerLitre);
-            order.setPreferredDeliveryTime(preferredDeliveryTime);
-
-            orderService.placeOrder(order);
-            redirectAttributes.addFlashAttribute("message", "Order placed successfully!");
-            return "redirect:/orders/success";
+                orderService.placeOrder(order, supplierId, user.get().getId());
+                logger.info("Order placed successfully for user: {}", email);
+                redirectAttributes.addFlashAttribute("message", "Order placed successfully!");
+                return "redirect:/orders/success";
+            } catch (RuntimeException e) {
+                logger.error("Failed to place order: {}", e.getMessage());
+                redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+                return "redirect:/customer-dashboard";
+            }
         } else {
+            logger.warn("User not found for email: {}", email);
             return "redirect:/customer-dashboard";
         }
     }
+
 
     @GetMapping("/my-orders")
     public String getUserOrders(@RequestParam(value = "status", required = false) String status,
@@ -118,13 +131,21 @@ public class OrderController {
     @GetMapping("/supplier/pending-orders")
     public String getPendingDeliveries(Model model, Principal principal) {
         String email = principal.getName();
+        logger.info("Fetching pending orders for user email: {}", email);
         Optional<Users> supplierUser = userRepository.findByEmail(email);
-
         if (supplierUser.isPresent()) {
-            List<Order> pendingOrders = orderService.getPendingDeliveries(supplierUser.get().getId());
-            model.addAttribute("pendingOrders", pendingOrders);
-            return "supplier-order";
+            try {
+                List<Order> pendingOrders = orderService.getPendingDeliveries(supplierUser.get().getId());
+                logger.info("Found {} pending orders for user: {}", pendingOrders.size(), email);
+                model.addAttribute("pendingOrders", pendingOrders);
+                return "supplier-order";
+            } catch (RuntimeException e) {
+                logger.error("Failed to fetch pending orders: {}", e.getMessage());
+                model.addAttribute("errorMessage", e.getMessage());
+                return "redirect:/supplier-dashboard";
+            }
         }
+        logger.warn("User not found for email: {}", email);
         return "redirect:/supplier-dashboard";
     }
 
@@ -165,6 +186,6 @@ public class OrderController {
         } catch (IllegalArgumentException e) {
             return "redirect:/orders?error=invalid_status";
         }
-        return "redirect:/orders/my-orders";
+        return "redirect:/supplier/orders";
     }
 }

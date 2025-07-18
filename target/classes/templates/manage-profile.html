@@ -114,8 +114,9 @@
         <!-- Business Image Upload -->
         <div class="mb-6">
             <label class="block text-sm font-medium text-blue-700 mb-2"><i class="fas fa-image mr-2"></i>Upload Business Image</label>
-            <input type="file" name="image"
+            <input type="file" name="image" accept="image/*" id="businessImage"
                    class="w-full p-3 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition bg-transparent text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200">
+            <p class="text-sm text-gray-600 mt-2">Maximum image size: 5MB. Accepted formats: JPG, PNG, GIF.</p>
             <p th:if="${supplier.imagePath}" class="text-sm text-gray-600 mt-2">Current image: <span th:text="${supplier.imagePath}"></span></p>
         </div>
 
@@ -167,6 +168,17 @@
     window.onclick = (e) => {
         if (e.target === popup) popup.style.display = 'none';
     };
+
+    document.getElementById('businessImage').addEventListener('change', function (event) {
+        const maxSizeMB = 5; // Maximum file size in MB
+        const maxSizeBytes = maxSizeMB * 1024 * 1024; // Convert MB to bytes
+        const file = event.target.files[0];
+
+        if (file && file.size > maxSizeBytes) {
+            alert(`The selected image is too large. Please upload an image smaller than ${maxSizeMB}MB.`);
+            event.target.value = ''; // Clear the input
+        }
+    });
 </script>
 </body>
 </html>

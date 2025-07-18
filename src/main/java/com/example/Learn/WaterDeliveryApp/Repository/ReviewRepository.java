@@ -1,9 +1,6 @@
 package com.example.Learn.WaterDeliveryApp.Repository;
 
-import com.example.Learn.WaterDeliveryApp.Entity.Order;
-import com.example.Learn.WaterDeliveryApp.Entity.Review;
-import com.example.Learn.WaterDeliveryApp.Entity.Supplier;
-import com.example.Learn.WaterDeliveryApp.Entity.Users;
+import com.example.Learn.WaterDeliveryApp.Entity.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,4 +17,5 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByUsers(Users users); // Fetch reviews by a user
     List<Review> findBySupplierAndIsVerified(Supplier supplier, boolean isVerified); // Fetch verified reviews
     boolean existsByUsersAndOrder(Users users, Order order); // Check if user already reviewed an order
+
 }

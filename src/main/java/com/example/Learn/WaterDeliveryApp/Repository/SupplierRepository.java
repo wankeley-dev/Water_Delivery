@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
 
     // Existing Queries
-    @Query("SELECT s.id, s.name, s.location FROM Supplier s WHERE LOWER(s.location) LIKE LOWER(CONCAT('%', :location, '%'))")
+    @Query("SELECT s FROM Supplier s WHERE s.location LIKE %:location% AND s.isAvailable = true")
     List<Supplier> searchByLocation(@Param("location") String location);
 
     Optional<Supplier> findByUsersId(Long usersId);

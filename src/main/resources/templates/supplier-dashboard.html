@@ -32,10 +32,30 @@
       <i class="fas fa-tint text-blue-600 text-4xl mr-2"></i>
       <h1 class="text-3xl font-bold text-blue-800">AquaFlow</h1>
     </div>
-    <button id="welcomePopupBtn" class="bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition">
-      <i class="fas fa-info-circle mr-2"></i>Welcome
-    </button>
+
+    <div class="flex items-center space-x-4">
+      <!-- Add Notification Bell -->
+      <div class="relative">
+        <a href="/orders/supplier/pending-orders" class="relative inline-block">
+          <i class="fas fa-bell text-2xl text-blue-800 hover:text-blue-900"></i>
+          <span th:if="${pendingDeliveries > 0}"
+                class="absolute -top-2 -right-2 bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 shadow-lg"
+                th:text="${pendingDeliveries}">0</span>
+        </a>
+      </div>
+
+      <!-- Welcome Button -->
+      <button id="welcomePopupBtn"
+              class="bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
+        <i class="fas fa-info-circle mr-2"></i>Welcome
+      </button>
+
+      <a href="/logout" class="bg-red-500 text-white px-2 py-1 rounded-full hover:bg-red-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
+        <i class="fas fa-sign-out-alt mr-1"></i><span class="hidden md:inline">Logout</span><span class="md:hidden">Logout</span>
+      </a>
+    </div>
   </header>
+
 
   <!-- Manage Profile & Toggle Availability -->
   <div class="mb-6 flex space-x-4">
