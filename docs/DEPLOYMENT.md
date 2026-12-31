@@ -37,6 +37,7 @@ Set `SPRING_PROFILES_ACTIVE=postgres` and provide the following environment vari
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_PHONE` | First boot | Creates the first Administrator account if no admin exists (`ADMIN_PASSWORD` must be ≥ 12 chars). |
 | `UPLOADS_DIR` | Recommended | Persistent volume path for supplier photos (e.g. `/data/uploads`). |
 | `SUPPLIER_REQUIRE_APPROVAL` | Optional | Default `true`. New suppliers must be approved in `/admin/suppliers` before going online. |
+| `SEED_DEMO_DATA` | Optional | Default `true`. Seeds 5 Greater Accra suppliers, 16 water products, and 2 riders idempotently on startup. Set `false` once you only want live supplier registrations. |
 | `SESSION_COOKIE_SECURE` | Optional | Default `true` in `postgres` profile (requires HTTPS). |
 
 ---
