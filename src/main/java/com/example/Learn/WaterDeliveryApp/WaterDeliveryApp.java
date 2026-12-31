@@ -1,19 +1,19 @@
 package com.example.Learn.WaterDeliveryApp;
 
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.example.Learn.WaterDeliveryApp.config.AppProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@RestController
+@EnableConfigurationProperties(AppProperties.class)
+@EnableScheduling
+@EnableAsync
 public class WaterDeliveryApp {
-	private static final Logger logger = LoggerFactory.getLogger(WaterDeliveryApp.class);
 
 	public static void main(String[] args) {
 		SpringApplication.run(WaterDeliveryApp.class, args);
 	}
-
 }

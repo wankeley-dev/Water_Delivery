@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b5d73">
+  <title th:text="${title} + ' – ' + ${appName}">AquaFlow</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<header class="topbar" th:fragment="header">
+  <div class="wrap topbar-inner">
+    <a class="brand" th:href="${isAdmin ? '/admin' : (isSupplier ? '/supplier-dashboard' : (isDriver ? '/driver' : '/'))}">
+      <span class="brand-mark">A</span>
+      <span th:text="${appName}">AquaFlow</span>
+    </a>
+
+    <!-- Desktop navigation tailored by role -->
+    <nav class="topnav" th:if="${isAdmin}">
+      <a href="/admin" th:classappend="${currentPath == '/admin'} ? 'active'">Overview</a>
+      <a href="/admin/orders" th:classappend="${#strings.startsWith(currentPath, '/admin/orders')} ? 'active'">Orders</a>
+      <a href="/admin/suppliers" th:classappend="${#strings.startsWith(currentPath, '/admin/suppliers')} ? 'active'">Suppliers</a>
+      <a href="/admin/zones" th:classappend="${#strings.startsWith(currentPath, '/admin/zones')} ? 'active'">Zones &amp; Fees</a>
+      <a href="/admin/users" th:classappend="${#strings.startsWith(currentPath, '/admin/users')} ? 'active'">Users</a>
+      <a href="/admin/notifications" th:classappend="${#strings.startsWith(currentPath, '/admin/notifications')} ? 'active'">SMS Log</a>
+    </nav>
+
+    <nav class="topnav" th:if="${isSupplier}">
+      <a href="/supplier-dashboard" th:classappend="${currentPath == '/supplier-dashboard'} ? 'active'">Dashboard</a>
+      <a href="/supplier/orders" th:classappend="${#strings.startsWith(currentPath, '/supplier/orders')} ? 'active'">Orders</a>
+      <a href="/supplier/products" th:classappend="${#strings.startsWith(currentPath, '/supplier/products')} ? 'active'">Products &amp; Stock</a>
+      <a href="/supplier/drivers" th:classappend="${#strings.startsWith(currentPath, '/supplier/drivers')} ? 'active'">Riders</a>
+      <a href="/supplier/profile/edit" th:classappend="${#strings.startsWith(currentPath, '/supplier/profile')} ? 'active'">Depot Profile</a>
+    </nav>
+
+    <nav class="topnav" th:if="${isDriver}">
+      <a href="/driver" th:classappend="${currentPath == '/driver'} ? 'active'">My Deliveries</a>
+    </nav>
+
+    <nav class="topnav" th:if="${currentUser == null or isCustomer}">
+      <a href="/" th:classappend="${currentPath == '/' or #strings.startsWith(currentPath, '/suppliers')} ? 'active'">Order Water</a>
+      <a href="/track" th:classappend="${#strings.startsWith(currentPath, '/track')} ? 'active'">Track Order</a>
+      <a th:if="${isCustomer}" href="/customer-dashboard" th:classappend="${currentPath == '/customer-dashboard'} ? 'active'">Home</a>
+      <a th:if="${isCustomer}" href="/orders/my-orders" th:classappend="${#strings.startsWith(currentPath, '/orders/my-orders')} ? 'active'">Orders</a>
+      <a th:if="${isCustomer}" href="/subscriptions" th:classappend="${#strings.startsWith(currentPath, '/subscriptions')} ? 'active'">Auto-Deliver</a>
+      <a th:if="${isCustomer}" href="/groups" th:classappend="${#strings.startsWith(currentPath, '/group')} ? 'active'">Compound Orders</a>
+      <a th:if="${currentUser == null}" href="/how-it-works" th:classappend="${currentPath == '/how-it-works'} ? 'active'">How It Works</a>
+    </nav>
+
+    <div class="top-actions">
+      <a th:if="${currentUser == null or isCustomer}" href="/cart" class="btn btn-secondary btn-sm">
+        Cart <span th:if="${cartCount > 0}" class="pill-count" th:text="${cartCount}">0</span>
+      </a>
+      <a th:if="${isCustomer}" href="/account" class="btn btn-secondary btn-sm">
+        <span th:text="${currentUser.firstName}">Account</span>
+        <span th:if="${unreadCount > 0}" class="pill-count" th:text="${unreadCount}">0</span>
+      </a>
+      <a th:if="${currentUser == null}" href="/login" class="btn btn-primary btn-sm">Sign In</a>
+      <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<!-- Flash banners -->
+<div th:fragment="flashes">
+  <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+  <div th:if="${error}" class="alert alert-err" th:text="${error}"></div>
+  <div th:if="${info}" class="alert alert-info" th:text="${info}"></div>
+</div>
+
+<!-- Mobile bottom navigation -->
+<nav class="bottom-nav" th:fragment="bottomNav" th:if="${currentUser == null or isCustomer}">
+  <a href="/" th:classappend="${currentPath == '/' or #strings.startsWith(currentPath, '/suppliers')} ? 'active'">
+    <span class="nav-icon">&#9673;</span>Order
+  </a>
+  <a href="/cart" th:classappend="${#strings.startsWith(currentPath, '/cart') or #strings.startsWith(currentPath, '/checkout')} ? 'active'">
+    <span class="nav-icon" th:text="${cartCount > 0 ? cartCount : '0'}">0</span>Cart
+  </a>
+  <a href="/track" th:classappend="${#strings.startsWith(currentPath, '/track')} ? 'active'">
+    <span class="nav-icon">&#8594;</span>Track
+  </a>
+  <a th:href="${isCustomer ? '/customer-dashboard' : '/login'}" th:classappend="${currentPath == '/customer-dashboard' or currentPath == '/account'} ? 'active'">
+    <span class="nav-icon">&#9776;</span><span th:text="${isCustomer ? 'My Home' : 'Sign In'}">Sign In</span>
+  </a>
+</nav>
+
+<footer class="footer" th:fragment="footer">
+  <div class="wrap row-between">
+    <div>
+      <strong th:text="${appName}">AquaFlow</strong> &middot; Clean water delivery for Teshie, Nungua, Ashaiman &amp; Greater Accra.
+    </div>
+    <div class="btn-row small">
+      <a href="/how-it-works">How it works</a>
+      <a href="/track">Track an order</a>
+      <a href="/register?role=SUPPLIER">Sell water on AquaFlow</a>
+    </div>
+  </div>
+  <script th:src="@{/js/app.js}" defer></script>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "AquaFlow Ghana – Water Delivery",
+  "short_name": "AquaFlow",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f9",
+  "theme_color": "#0b5d73",
+  "description": "Order sachet, bottled, dispenser and tanker water across Teshie, Nungua, Ashaiman and Greater Accra."
+}

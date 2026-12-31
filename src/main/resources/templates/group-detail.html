@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${group.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+
+  <div class="card">
+    <div class="row-between">
+      <div>
+        <div class="muted small mono" th:text="${group.code}">GRP-XXXXX</div>
+        <h1 style="margin:0" th:text="${group.title}">Compound Order</h1>
+      </div>
+      <span class="badge" th:classappend="${group.status.name() == 'OPEN' ? 'badge-ok' : 'badge-muted'}" th:text="${group.status.name()}"></span>
+    </div>
+    <p class="small muted" style="margin:6px 0">
+      Depot: <strong th:text="${group.supplier.name}"></strong> &middot;
+      Drop-off: <strong th:text="${(group.zone != null ? group.zone.name + ' – ' : '') + group.landmark}"></strong> &middot;
+      Delivery: <span th:text="${@fmt.date(group.deliveryDate)} + ' (' + ${@fmt.slot(group.timeSlot)} + ')'"></span>
+    </p>
+    <div class="btn-row" style="margin-top:10px" th:if="${joinable}">
+      <a th:href="${fmt.shareWhatsapp('Join our compound water order (' + group.title + ') and split the delivery fee: ' + shareUrl)}"
+         target="_blank" rel="noopener" class="btn btn-ok btn-sm">Share on WhatsApp</a>
+      <button type="button" class="btn btn-secondary btn-sm" th:attr="data-copy=${shareUrl}">Copy Link</button>
+    </div>
+    <div th:if="${group.order != null}" style="margin-top:10px">
+      <a th:href="@{/track/{ref}(ref=${group.order.reference})}" class="btn btn-primary btn-sm"
+         th:text="'Track Submitted Order ' + ${group.order.reference}">Track</a>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <!-- Join form -->
+    <div class="card" th:if="${joinable}">
+      <h2>Add Your Water</h2>
+      <p class="muted small">No sign-in needed. Your share of the delivery fee updates automatically.</p>
+      <form th:action="@{/group/{code}/join(code=${group.code})}" method="post">
+        <div class="field">
+          <label for="participantName">Your name / room</label>
+          <input id="participantName" type="text" name="participantName" required placeholder="e.g. Auntie Grace (Room 4)">
+        </div>
+        <div class="field">
+          <label for="participantPhone">Your phone number</label>
+          <input id="participantPhone" type="tel" name="participantPhone" required placeholder="024 412 3456">
+        </div>
+        <div class="field">
+          <label for="productId">Water</label>
+          <select id="productId" name="productId" required>
+            <option th:each="p : ${products}" th:value="${p.id}"
+                    th:text="${p.name + ' – ' + @fmt.money(p.unitPrice) + ' (' + p.unitLabel + ')'}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" type="number" name="quantity" value="1" min="1" max="50" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Add to Group Order</button>
+      </form>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="card">
+      <h2>Who Ordered What (<span th:text="${group.householdCount}">0</span> households)</h2>
+      <p th:if="${#lists.isEmpty(group.entries)}" class="muted small">No one has added water yet.</p>
+
+      <div th:each="e : ${group.entries}" class="row-between small" style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <strong th:text="${e.participantName}"></strong>
+          <span class="muted" th:text="' (' + ${@fmt.maskPhone(e.participantPhone)} + ')'"></span>
+          <div th:text="${e.quantity} + ' × ' + ${e.product.name}"></div>
+        </div>
+        <form th:if="${isOrganizer and group.status.name() == 'OPEN'}"
+              th:action="@{/groups/{code}/remove/{id}(code=${group.code},id=${e.id})}" method="post" class="inline-form">
+          <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+        </form>
+      </div>
+
+      <div th:if="${!#lists.isEmpty(shares)}" style="margin-top:14px">
+        <h3>Split Cost Per Household</h3>
+        <div th:each="sh : ${shares}" class="row-between small" style="padding:5px 0">
+          <span th:text="${sh.name} + ' (water ' + ${@fmt.money(sh.itemsTotal)} + ' + delivery ' + ${@fmt.money(sh.deliveryShare)} + ')'"></span>
+          <strong th:text="${@fmt.money(sh.total)}"></strong>
+        </div>
+      </div>
+
+      <div th:if="${isOrganizer and group.status.name() == 'OPEN' and !#lists.isEmpty(group.entries)}" style="margin-top:16px">
+        <hr class="divider">
+        <form th:action="@{/groups/{code}/submit(code=${group.code})}" method="post" class="btn-row">
+          <button type="submit" class="btn btn-primary" style="flex:1">Submit Combined Order (Cash on Delivery)</button>
+        </form>
+        <form th:action="@{/groups/{code}/cancel(code=${group.code})}" method="post" style="margin-top:8px"
+              data-confirm="Cancel this compound order?">
+          <button type="submit" class="btn btn-secondary btn-sm">Cancel Group Order</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

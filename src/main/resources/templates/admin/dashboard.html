@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Overview')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+
+  <div class="row-between" style="margin-bottom:16px">
+    <h1 style="margin:0">Operations &amp; Finance</h1>
+    <div class="btn-row">
+      <a href="/admin?days=7" class="btn btn-secondary btn-sm" th:classappend="${metrics.days == 7} ? 'btn-primary'">7d</a>
+      <a href="/admin?days=30" class="btn btn-secondary btn-sm" th:classappend="${metrics.days == 30} ? 'btn-primary'">30d</a>
+      <a href="/admin?days=90" class="btn btn-secondary btn-sm" th:classappend="${metrics.days == 90} ? 'btn-primary'">90d</a>
+      <a th:href="@{/admin/reports/orders.csv(days=${metrics.days})}" class="btn btn-primary btn-sm">Export CSV</a>
+    </div>
+  </div>
+
+  <!-- Real KPI cards -->
+  <div class="grid grid-4">
+    <div class="card card-tight">
+      <div class="stat-num" th:text="${@fmt.money(metrics.paidReceived)}">GH₵ 0.00</div>
+      <div class="stat-label">Paid revenue (<span th:text="${metrics.days}">30</span>d)</div>
+    </div>
+    <div class="card card-tight">
+      <div class="stat-num" th:text="${@fmt.money(metrics.uncollectedCash)}">GH₵ 0.00</div>
+      <div class="stat-label">Uncollected cash (delivered)</div>
+    </div>
+    <div class="card card-tight">
+      <div class="stat-num" th:text="${metrics.ordersInPeriod}">0</div>
+      <div class="stat-label">Orders (<span th:text="${metrics.deliveredInPeriod}">0</span> delivered)</div>
+    </div>
+    <div class="card card-tight">
+      <div class="stat-num" th:text="${metrics.pendingNow + metrics.confirmedNow + metrics.outForDeliveryNow}">0</div>
+      <div class="stat-label">Live active deliveries</div>
+    </div>
+  </div>
+
+  <!-- Action alerts -->
+  <div th:if="${!#lists.isEmpty(pendingSuppliers)}" class="alert alert-warn">
+    <strong th:text="${#lists.size(pendingSuppliers)} + ' depot(s) waiting for approval.'"></strong>
+    <a href="/admin/suppliers" style="margin-left:8px">Review suppliers →</a>
+  </div>
+
+  <div th:if="${!#lists.isEmpty(refundOrders)}" class="card" style="border-color:var(--accent)">
+    <h2>Refunds Due (<span th:text="${#lists.size(refundOrders)}">0</span>)</h2>
+    <div th:each="o : ${refundOrders}" class="row-between small" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <strong class="mono" th:text="${o.reference}"></strong> &middot;
+        <span th:text="${o.customerName} + ' (' + ${@fmt.maskPhone(o.customerPhone)} + ')'"></span> &middot;
+        <strong th:text="${@fmt.money(o.grandTotal)}"></strong>
+      </div>
+      <form th:action="@{/admin/orders/{id}/refund(id=${o.id})}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-ok btn-sm">Mark Refunded</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Breakdown charts (pure CSS bars, 0 JS) -->
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>Top Delivery Areas (<span th:text="${metrics.days}">30</span>d)</h2>
+      <p th:if="${#lists.isEmpty(metrics.topZones)}" class="muted small">No orders in this period yet.</p>
+      <div th:each="z : ${metrics.topZones}" class="bar-row">
+        <span th:text="${z.zoneName}">Teshie</span>
+        <div class="bar-track"><div class="bar-fill" th:style="'width:' + ${@fmt.pct(z.orders, metrics.ordersInPeriod)} + '%'"></div></div>
+        <span class="small" style="text-align:right" th:text="${z.orders} + ' · ' + ${@fmt.money(z.revenue)}"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Top Suppliers (<span th:text="${metrics.days}">30</span>d)</h2>
+      <p th:if="${#lists.isEmpty(metrics.topSuppliers)}" class="muted small">No supplier revenue in this period yet.</p>
+      <div th:each="s : ${metrics.topSuppliers}" class="bar-row">
+        <span th:text="${s.supplierName}">Depot</span>
+        <div class="bar-track"><div class="bar-fill" th:style="'width:' + ${@fmt.pct(s.revenue, metrics.grossOrderValue)} + '%'"></div></div>
+        <span class="small" style="text-align:right" th:text="${@fmt.money(s.revenue)}"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment & system health -->
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>Payment Mix &amp; Platform Counts</h2>
+      <p class="small"><strong>Mobile Money paid:</strong> <span th:text="${@fmt.money(metrics.momoRevenue)}"></span></p>
+      <p class="small"><strong>Cash collected:</strong> <span th:text="${@fmt.money(metrics.cashRevenue)}"></span></p>
+      <p class="small"><strong>Registered customers:</strong> <span th:text="${metrics.totalCustomers}"></span> &middot;
+        <strong>Active subscriptions:</strong> <span th:text="${metrics.activeSubscriptions}"></span></p>
+      <p class="small muted">
+        Paystack MoMo: <strong th:text="${momoEnabled ? 'Configured' : 'Not configured (COD only)'}"></strong> &middot;
+        SMS Gateway: <strong th:text="${smsEnabled ? 'Configured' : 'In-app only'}"></strong>
+        (<span th:text="${metrics.smsSent}">0</span> sent, <span th:text="${metrics.smsFailed}">0</span> failed)
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Low Stock Across All Depots</h2>
+      <p th:if="${#lists.isEmpty(metrics.lowStockProducts)}" class="muted small">No low-stock products right now.</p>
+      <div th:each="p : ${metrics.lowStockProducts}" class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <span th:text="${p.supplier.name} + ' – ' + ${p.name}"></span>
+        <span class="badge badge-danger" th:text="${p.stockQuantity} + ' left'"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

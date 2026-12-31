@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Rider Deliveries')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap narrow">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1 th:text="'Hello, ' + ${driver.firstName}">Hello</h1>
+  <p class="muted small" th:if="${driver.employer != null}" th:text="'Delivering for ' + ${driver.employer.name}"></p>
+
+  <h2>Assigned Stops (<span th:text="${#lists.size(activeOrders)}">0</span>)</h2>
+  <div th:if="${#lists.isEmpty(activeOrders)}" class="card">
+    <p class="muted" style="margin:0">No active deliveries assigned to you right now.</p>
+  </div>
+
+  <div th:each="o : ${activeOrders}" class="card">
+    <div class="row-between">
+      <strong class="mono" th:text="${o.reference != null ? o.reference : '#' + o.id}"></strong>
+      <span class="badge" th:classappend="'badge-' + ${o.orderStatus.css}" th:text="${o.orderStatus.label}"></span>
+    </div>
+    <h3 style="margin-top:6px" th:text="${o.zone != null ? o.zone.name : ''}">Area</h3>
+    <p style="margin:4px 0"><strong>Landmark:</strong> <span th:text="${o.landmark != null ? o.landmark : o.deliveryAddress}"></span></p>
+    <p class="small muted" th:if="${o.addressDetails}" th:text="'Details: ' + ${o.addressDetails}"></p>
+    <p class="small mono" th:if="${o.ghanaPostGps}" th:text="'GhanaPost GPS: ' + ${o.ghanaPostGps}"></p>
+    <p class="small" style="margin:6px 0"><strong>Load:</strong> <span th:text="${o.itemsSummary}"></span></p>
+    <p class="small" style="margin:4px 0">
+      <strong>Customer:</strong> <span th:text="${o.customerName}"></span>
+      &middot; <strong>Collect:</strong>
+      <strong th:if="${o.paymentMethodOrDefault.name() == 'CASH_ON_DELIVERY' and !o.paid}"
+              style="color:var(--accent)" th:text="${@fmt.money(o.grandTotal)} + ' CASH'"></strong>
+      <span th:if="${o.paid}" class="badge badge-ok">ALREADY PAID</span>
+    </p>
+    <p class="small muted" th:if="${o.customerNote}" th:text="'Note: ' + ${o.customerNote}"></p>
+
+    <div class="btn-row" style="margin-top:10px">
+      <a th:href="${fmt.tel(o.customerPhone)}" class="btn btn-secondary btn-sm">Call Customer</a>
+      <a th:href="${fmt.whatsapp(o.customerPhone, 'Hello, this is your AquaFlow rider with order ' + o.reference)}"
+         target="_blank" rel="noopener" class="btn btn-secondary btn-sm">WhatsApp</a>
+      <a th:if="${o.latitude != null and o.longitude != null}" th:href="${fmt.maps(o.latitude, o.longitude)}"
+         target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open Map</a>
+    </div>
+
+    <div class="btn-row" style="margin-top:10px">
+      <form th:if="${o.orderStatus.name() != 'OUT_FOR_DELIVERY'}"
+            th:action="@{/driver/orders/{id}/start(id=${o.id})}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-primary btn-sm">I'm On the Way</button>
+      </form>
+      <form th:action="@{/driver/orders/{id}/deliver(id=${o.id})}" method="post" class="inline-form">
+        <input type="hidden" name="cashCollected" value="true">
+        <button type="submit" class="btn btn-ok btn-sm"
+                th:text="${o.paymentMethodOrDefault.name() == 'CASH_ON_DELIVERY' and !o.paid} ? 'Delivered & Cash Collected' : 'Mark Delivered'"></button>
+      </form>
+    </div>
+  </div>
+
+  <section th:if="${!#lists.isEmpty(completedOrders)}" style="margin-top:20px">
+    <h2>Recently Delivered</h2>
+    <div th:each="o : ${completedOrders}" class="card card-tight">
+      <div class="row-between small">
+        <strong class="mono" th:text="${o.reference != null ? o.reference : '#' + o.id}"></strong>
+        <span th:text="${@fmt.money(o.grandTotal)}"></span>
+      </div>
+      <div class="muted small" th:text="${o.customerName} + ' · ' + ${@fmt.dateTime(o.deliveredAt)}"></div>
+      <form th:if="${o.paymentMethodOrDefault.name() == 'CASH_ON_DELIVERY' and !o.paid}"
+            th:action="@{/driver/orders/{id}/cash(id=${o.id})}" method="post" style="margin-top:6px">
+        <button type="submit" class="btn btn-ok btn-sm">Record Cash Collected</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

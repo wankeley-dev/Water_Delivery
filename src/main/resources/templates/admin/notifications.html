@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notification & SMS Log')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1>Notification &amp; SMS Log</h1>
+  <p class="muted small">
+    SMS Gateway status: <strong th:text="${smsEnabled ? 'Arkesel configured' : 'Not configured (messages logged as SKIPPED)'}"></strong>
+  </p>
+
+  <div class="card card-tight table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Channel</th><th>To</th><th>Status</th><th>Message</th></tr></thead>
+      <tbody>
+        <tr th:each="n : ${notifications}">
+          <td class="small" th:text="${@fmt.dateTime(n.createdAt)}"></td>
+          <td class="small" th:text="${n.channel}"></td>
+          <td class="small" th:text="${n.phone != null ? @fmt.maskPhone(n.phone) : (n.recipient != null ? n.recipient.fullName : '')}"></td>
+          <td>
+            <span class="badge"
+                  th:classappend="${n.status.name() == 'SENT' or n.status.name() == 'DELIVERED_IN_APP'} ? 'badge-ok' : (${n.status.name() == 'FAILED'} ? 'badge-danger' : 'badge-muted')"
+                  th:text="${n.status}"></span>
+          </td>
+          <td class="small">
+            <div th:text="${n.message}"></div>
+            <div th:if="${n.errorDetail}" class="muted" th:text="${n.errorDetail}"></div>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(notifications)}"><td colspan="5" class="muted">No notifications recorded yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

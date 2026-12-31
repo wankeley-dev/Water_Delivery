@@ -3,16 +3,17 @@ package com.example.Learn.WaterDeliveryApp.Entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.LocalDateTime;
 
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Table(name = "reviews")
 public class Review {
     @Id
@@ -28,7 +29,7 @@ public class Review {
     private Users users;
 
     @ManyToOne
-    @JoinColumn(name = "order_id") // ✅ Link to an Order for verification
+    @JoinColumn(name = "order_id")
     private Order order;
 
     @Column(nullable = false)
@@ -42,6 +43,7 @@ public class Review {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
+    /** True when tied to a delivered order of the reviewer (all v2 reviews). */
     @Column(nullable = false)
-    private boolean isVerified = false; // ✅ Indicates if tied to a completed order
+    private boolean isVerified = false;
 }

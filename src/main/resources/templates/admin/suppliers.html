@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Suppliers')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1>Water Suppliers &amp; Approvals</h1>
+
+  <div class="card card-tight table-wrap">
+    <table>
+      <thead><tr><th>Depot</th><th>Location</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr th:each="s : ${suppliers}">
+          <td><strong th:text="${s.name}"></strong></td>
+          <td class="small" th:text="${s.location}"></td>
+          <td class="small" th:text="${s.contactDetails}"></td>
+          <td>
+            <span class="badge" th:classappend="${s.approved} ? 'badge-ok' : 'badge-pending'"
+                  th:text="${s.approved} ? 'Approved' : 'Pending Approval'"></span>
+            <span class="badge" th:classappend="${s.available} ? 'badge-info' : 'badge-muted'"
+                  th:text="${s.available} ? 'Online' : 'Offline'"></span>
+          </td>
+          <td>
+            <form th:action="@{/admin/suppliers/{id}/approve(id=${s.id})}" method="post" class="inline-form">
+              <input type="hidden" name="approved" th:value="${!s.approved}">
+              <button type="submit" class="btn btn-sm"
+                      th:classappend="${s.approved} ? 'btn-secondary' : 'btn-ok'"
+                      th:text="${s.approved} ? 'Suspend' : 'Approve'"></button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(suppliers)}"><td colspan="5" class="muted">No suppliers registered yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Monthly Statement')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div class="row-between no-print" style="margin-bottom:16px">
+    <form action="/account/statement" method="get" class="btn-row">
+      <input type="month" name="month" th:value="${month}" style="width:auto">
+      <button type="submit" class="btn btn-secondary btn-sm">View Month</button>
+    </form>
+    <a href="/account" class="btn btn-ghost btn-sm">← Back to Account</a>
+  </div>
+
+  <div class="card">
+    <div class="row-between">
+      <div>
+        <h1 style="margin:0" th:text="${appName} + ' – Monthly Statement'">Statement</h1>
+        <p class="muted" style="margin:4px 0 0"
+           th:text="${(user.businessName != null ? user.businessName + ' · ' : '') + user.fullName + ' (' + @fmt.phone(user.contact) + ')'}"></p>
+      </div>
+      <div style="text-align:right">
+        <div class="muted small">Period</div>
+        <strong th:text="${month}">2026-12</strong>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="grid grid-3" style="margin-bottom:14px">
+      <div><div class="stat-label">Orders</div><div class="stat-num" th:text="${#lists.size(orders)}">0</div></div>
+      <div><div class="stat-label">Total Billed (excl. cancelled)</div><div class="stat-num" th:text="${@fmt.money(total)}">GH₵ 0.00</div></div>
+      <div><div class="stat-label">Total Paid</div><div class="stat-num" th:text="${@fmt.money(paid)}">GH₵ 0.00</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Ref</th><th>Depot</th><th>Items</th><th>Status</th><th>Payment</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td th:text="${@fmt.dateTime(o.orderDate)}"></td>
+            <td class="mono" th:text="${o.reference != null ? o.reference : '#' + o.id}"></td>
+            <td th:text="${o.supplier.name}"></td>
+            <td th:text="${o.itemsSummary}"></td>
+            <td th:text="${o.orderStatus.label}"></td>
+            <td th:text="${o.paymentStatus != null ? o.paymentStatus.label : ''}"></td>
+            <td th:text="${@fmt.money(o.grandTotal)}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(orders)}"><td colspan="7" class="muted">No orders in this month.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

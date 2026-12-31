@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Supplier Orders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Orders &amp; Dispatch</h1>
+    <a href="/supplier-dashboard" class="small">← Dashboard</a>
+  </div>
+
+  <div class="chips">
+    <a href="/supplier/orders?filter=active" class="chip" th:classappend="${filter == 'active'} ? 'active'">Active</a>
+    <a href="/supplier/orders?filter=delivered" class="chip" th:classappend="${filter == 'delivered'} ? 'active'">Delivered</a>
+    <a href="/supplier/orders?filter=cancelled" class="chip" th:classappend="${filter == 'cancelled'} ? 'active'">Cancelled</a>
+    <a href="/supplier/orders?filter=all" class="chip" th:classappend="${filter == 'all'} ? 'active'">All</a>
+  </div>
+
+  <div th:if="${#lists.isEmpty(orders)}" class="card">
+    <p class="muted" style="margin:0">No orders in this list.</p>
+  </div>
+
+  <div th:each="o : ${orders}" class="card card-tight">
+    <div class="row-between">
+      <div>
+        <strong class="mono" th:text="${o.reference != null ? o.reference : '#' + o.id}"></strong>
+        <span class="badge" th:classappend="'badge-' + ${o.orderStatus.css}" th:text="${o.orderStatus.label}"></span>
+        <span th:if="${o.paymentStatus != null}" class="badge" th:classappend="'badge-' + ${o.paymentStatus.css}"
+              th:text="${o.paymentMethodOrDefault.label} + ' · ' + ${o.paymentStatus.label}"></span>
+      </div>
+      <strong th:text="${@fmt.money(o.grandTotal)}"></strong>
+    </div>
+
+    <p class="small" style="margin:6px 0">
+      <strong th:text="${o.itemsSummary}"></strong>
+      &middot; <span th:text="${o.deliveryDate != null ? @fmt.friendlyDate(o.deliveryDate, today) + ' · ' + o.slotLabel : o.slotLabel}"></span>
+    </p>
+    <p class="small muted" style="margin:0 0 6px">
+      <strong>Customer:</strong> <span th:text="${o.customerName}"></span>
+      (<a th:href="${fmt.tel(o.customerPhone)}" th:text="${@fmt.phone(o.customerPhone)}"></a>)
+      &middot; <strong>Address:</strong> <span th:text="${o.deliveryAddress}"></span>
+      <a th:if="${o.latitude != null and o.longitude != null}" th:href="${fmt.maps(o.latitude, o.longitude)}"
+         target="_blank" rel="noopener" class="small"> [Open GPS Map]</a>
+    </p>
+    <p class="small muted" th:if="${o.customerNote}" th:text="'Note: ' + ${o.customerNote}"></p>
+
+    <!-- Actions for active orders -->
+    <div th:if="${o.active}" class="btn-row" style="margin-top:10px">
+      <form th:if="${o.orderStatus.name() == 'PENDING'}" th:action="@{/supplier/orders/{id}/confirm(id=${o.id})}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-primary btn-sm">Confirm Order</button>
+      </form>
+
+      <form th:if="${!#lists.isEmpty(drivers)}" th:action="@{/supplier/orders/{id}/assign(id=${o.id})}" method="post" class="btn-row">
+        <select name="driverId" aria-label="Assign rider" style="width:auto;min-height:36px;padding:4px 8px;font-size:0.86rem">
+          <option value="">Assign rider...</option>
+          <option th:each="d : ${drivers}" th:value="${d.id}" th:text="${d.fullName}"
+                  th:selected="${o.driver != null and o.driver.id == d.id}"></option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Assign</button>
+      </form>
+
+      <form th:if="${o.orderStatus.name() == 'CONFIRMED' or o.orderStatus.name() == 'PENDING'}"
+            th:action="@{/supplier/orders/{id}/status(id=${o.id})}" method="post" class="inline-form">
+        <input type="hidden" name="orderStatus" value="OUT_FOR_DELIVERY">
+        <button type="submit" class="btn btn-secondary btn-sm">Mark On the Way</button>
+      </form>
+
+      <form th:action="@{/supplier/orders/{id}/status(id=${o.id})}" method="post" class="inline-form">
+        <input type="hidden" name="orderStatus" value="DELIVERED">
+        <input type="hidden" name="cashCollected" value="true">
+        <button type="submit" class="btn btn-ok btn-sm"
+                th:text="${o.paymentMethodOrDefault.name() == 'CASH_ON_DELIVERY' and !o.paid} ? 'Delivered + Cash Received' : 'Mark Delivered'"></button>
+      </form>
+
+      <form th:action="@{/supplier/orders/{id}/cancel(id=${o.id})}" method="post" class="inline-form"
+            data-confirm="Cancel this order?">
+        <input type="hidden" name="reason" value="Cancelled by supplier">
+        <button type="submit" class="btn btn-ghost btn-sm">Cancel</button>
+      </form>
+    </div>
+
+    <!-- Cash collection for delivered unpaid cash orders -->
+    <div th:if="${o.orderStatus.name() == 'DELIVERED' and o.paymentMethodOrDefault.name() == 'CASH_ON_DELIVERY' and !o.paid}" style="margin-top:8px">
+      <form th:action="@{/supplier/orders/{id}/cash(id=${o.id})}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-ok btn-sm">Record Cash Collected</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

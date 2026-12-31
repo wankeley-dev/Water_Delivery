@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Account')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Account &amp; Addresses</h1>
+    <a th:href="@{/account/statement(month=${currentMonth})}" class="btn btn-secondary btn-sm">Printable Monthly Statement</a>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <!-- Profile -->
+    <div class="card">
+      <h2>Your Details</h2>
+      <form th:action="@{/account/profile}" method="post">
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" type="text" name="fullName" th:value="${user.fullName}" required>
+        </div>
+        <div class="field" th:if="${user.business}">
+          <label for="businessName">Business name</label>
+          <input id="businessName" type="text" name="businessName" th:value="${user.businessName}">
+        </div>
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" type="tel" name="phone" th:value="${@fmt.phone(user.contact)}" required>
+        </div>
+        <div class="field">
+          <label for="email">E-mail <span class="muted">(optional)</span></label>
+          <input id="email" type="email" name="email" th:value="${user.email}">
+        </div>
+        <button type="submit" class="btn btn-primary">Save Details</button>
+      </form>
+    </div>
+
+    <!-- Preferences -->
+    <div class="card">
+      <h2>Delivery Preferences</h2>
+      <form th:action="@{/profile/update}" method="post">
+        <div class="field">
+          <label for="preferredSupplierId">Preferred depot</label>
+          <select id="preferredSupplierId" name="preferredSupplierId">
+            <option value="">No preference</option>
+            <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"
+                    th:selected="${user.preferredSupplierId != null and user.preferredSupplierId == s.id}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="preferredDeliveryTime">Preferred time window</label>
+          <select id="preferredDeliveryTime" name="preferredDeliveryTime">
+            <option value="">No preference</option>
+            <option th:each="s : ${slots}" th:value="${s.code}" th:text="${s.label}"
+                    th:selected="${user.preferredDeliveryTime == s.code}"></option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Preferences</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Saved Addresses -->
+  <div class="card">
+    <h2>Saved Landmark Addresses</h2>
+    <div th:if="${!#lists.isEmpty(addresses)}" class="grid grid-2" style="margin-bottom:14px">
+      <div class="card card-tight" style="margin:0" th:each="a : ${addresses}">
+        <div class="row-between">
+          <strong th:text="${a.label}">Home</strong>
+          <form th:action="@{/account/addresses/{id}/delete(id=${a.id})}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+          </form>
+        </div>
+        <div class="small" th:text="${(a.zone != null ? a.zone.name + ' – ' : '') + a.landmark}"></div>
+        <div class="muted small" th:if="${a.addressDetails}" th:text="${a.addressDetails}"></div>
+        <div class="muted small mono" th:if="${a.ghanaPostGps}" th:text="${a.ghanaPostGps}"></div>
+      </div>
+    </div>
+
+    <form th:action="@{/account/addresses}" method="post">
+      <h3>Add an address</h3>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="aLabel">Label</label>
+          <input id="aLabel" type="text" name="label" required placeholder="Home, Shop, Mother's house">
+        </div>
+        <div class="field">
+          <label for="aZone">Area</label>
+          <select id="aZone" name="zoneId" required>
+            <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"></option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="aLandmark">Landmark</label>
+        <input id="aLandmark" type="text" name="landmark" required placeholder="e.g. Behind Nungua Barrier Shell">
+      </div>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="aDetails">Gate / house colour (optional)</label>
+          <input id="aDetails" type="text" name="addressDetails">
+        </div>
+        <div class="field">
+          <label for="aGps">GhanaPost GPS (optional)</label>
+          <input id="aGps" type="text" name="ghanaPostGps" placeholder="GZ-183-8164">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-secondary">Save Address</button>
+    </form>
+  </div>
+
+  <!-- Notifications & Password -->
+  <div class="grid grid-2" style="align-items:start">
+    <div class="card" id="notifications">
+      <div class="row-between">
+        <h2>Notifications</h2>
+        <form th:if="${unreadCount > 0}" th:action="@{/account/notifications/read}" method="post" class="inline-form">
+          <button type="submit" class="btn btn-ghost btn-sm">Mark all read</button>
+        </form>
+      </div>
+      <p th:if="${#lists.isEmpty(notifications)}" class="muted small">No notifications yet.</p>
+      <div th:each="n : ${notifications}" style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div class="small" th:style="${n.readAt == null} ? 'font-weight:600'" th:text="${n.message}"></div>
+        <div class="muted small" th:text="${@fmt.dateTime(n.createdAt)}"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Change Password</h2>
+      <form th:action="@{/account/password}" method="post">
+        <div class="field">
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" name="currentPassword" required>
+        </div>
+        <div class="field">
+          <label for="newPassword">New password (min 8 characters)</label>
+          <input id="newPassword" type="password" name="newPassword" required minlength="8">
+        </div>
+        <button type="submit" class="btn btn-secondary">Update Password</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

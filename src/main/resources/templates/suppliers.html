@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Water Depots')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Water Depots</h1>
+    <a href="/" class="small">Back to home</a>
+  </div>
+
+  <form action="/suppliers" method="get" class="card card-tight search-box" style="margin-bottom:16px">
+    <select name="zoneId" aria-label="Area">
+      <option value="">All areas</option>
+      <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"
+              th:selected="${selectedZoneId != null and selectedZoneId == z.id}"></option>
+    </select>
+    <input type="text" name="q" th:value="${query}" placeholder="Search depot name or area">
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+
+  <div th:if="${#lists.isEmpty(suppliers)}" class="card">
+    <p class="muted" style="margin:0">No matching depots found.</p>
+  </div>
+
+  <div class="grid grid-3" th:if="${!#lists.isEmpty(suppliers)}">
+    <article class="card supplier-card" th:each="card : ${suppliers}">
+      <img th:if="${card.supplier.imagePath != null and !#strings.isEmpty(card.supplier.imagePath)}"
+           th:src="${card.supplier.imagePath}" th:alt="${card.supplier.name}" class="supplier-img" loading="lazy">
+      <div th:if="${card.supplier.imagePath == null or #strings.isEmpty(card.supplier.imagePath)}"
+           class="supplier-placeholder" th:text="${#strings.substring(card.supplier.name, 0, 1)}">A</div>
+      <div class="supplier-body">
+        <div class="row-between">
+          <h3 style="margin:0" th:text="${card.supplier.name}">Depot</h3>
+          <span class="badge" th:classappend="${card.supplier.available} ? 'badge-ok' : 'badge-muted'"
+                th:text="${card.supplier.available} ? 'Open' : 'Offline'">Open</span>
+        </div>
+        <div class="muted small" th:text="${card.supplier.location}">Location</div>
+        <div class="row-between small">
+          <span th:if="${card.startingPrice != null}">From <strong th:text="${@fmt.money(card.startingPrice)}"></strong></span>
+          <span th:if="${card.reviewCount > 0}" th:text="'★ ' + ${card.averageRating} + ' (' + ${card.reviewCount} + ')'"></span>
+        </div>
+      </div>
+      <div class="supplier-footer">
+        <a th:href="@{/suppliers/{id}(id=${card.supplier.id})}" class="btn btn-primary btn-block">View Products</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

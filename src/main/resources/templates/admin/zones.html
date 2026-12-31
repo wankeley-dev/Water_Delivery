@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Delivery Zones & Fees')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1>Delivery Zones &amp; Pricing</h1>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <div class="card card-tight" th:each="z : ${zones}">
+        <form th:action="@{/admin/zones/save}" method="post">
+          <input type="hidden" name="id" th:value="${z.id}">
+          <div class="row-between" style="margin-bottom:8px">
+            <strong th:text="${z.name}">Zone</strong>
+            <span class="badge" th:classappend="${z.active} ? 'badge-ok' : 'badge-muted'"
+                  th:text="${z.active} ? 'Active' : 'Hidden'"></span>
+          </div>
+          <div class="grid grid-2">
+            <div class="field"><label>Name</label><input type="text" name="name" th:value="${z.name}" required></div>
+            <div class="field"><label>Delivery Fee (GH₵)</label><input type="number" name="deliveryFee" step="0.50" min="0" th:value="${z.deliveryFee}" required></div>
+          </div>
+          <div class="field"><label>Neighbourhoods</label><input type="text" name="description" th:value="${z.description}"></div>
+          <div class="row-between">
+            <label class="check-row"><input type="checkbox" name="active" value="true" th:checked="${z.active}"> Active</label>
+            <input type="hidden" name="sortOrder" th:value="${z.sortOrder}">
+            <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add Delivery Area</h2>
+      <form th:action="@{/admin/zones/save}" method="post">
+        <div class="field">
+          <label for="zName">Area name</label>
+          <input id="zName" type="text" name="name" required placeholder="e.g. Kasoa / Weija">
+        </div>
+        <div class="field">
+          <label for="zDesc">Neighbourhoods covered</label>
+          <input id="zDesc" type="text" name="description" placeholder="e.g. Weija Junction, SCC, Broadcasting">
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="zFee">Delivery fee (GH₵)</label>
+            <input id="zFee" type="number" name="deliveryFee" step="0.50" min="0" value="15.00" required>
+          </div>
+          <div class="field">
+            <label for="zSort">Sort order</label>
+            <input id="zSort" type="number" name="sortOrder" value="100">
+          </div>
+        </div>
+        <input type="hidden" name="active" value="true">
+        <button type="submit" class="btn btn-primary btn-block">Add Delivery Area</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

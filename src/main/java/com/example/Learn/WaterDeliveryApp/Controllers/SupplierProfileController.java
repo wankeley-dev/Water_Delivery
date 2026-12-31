@@ -1,12 +1,12 @@
 package com.example.Learn.WaterDeliveryApp.Controllers;
 
 import com.example.Learn.WaterDeliveryApp.Entity.Supplier;
-import com.example.Learn.WaterDeliveryApp.Entity.Users;
-import com.example.Learn.WaterDeliveryApp.Repository.SupplierRepository;
-import com.example.Learn.WaterDeliveryApp.Repository.UserRepository;
+import com.example.Learn.WaterDeliveryApp.Repository.DeliveryZoneRepository;
 import com.example.Learn.WaterDeliveryApp.Services.SupplierService;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.example.Learn.WaterDeliveryApp.security.AppUserPrincipal;
+import com.example.Learn.WaterDeliveryApp.util.BusinessException;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -14,119 +14,65 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.security.Principal;
 import java.time.LocalDateTime;
-import java.util.UUID;
+import java.util.List;
 
 @Controller
 @RequestMapping("/supplier/profile")
 public class SupplierProfileController {
 
     private final SupplierService supplierService;
-    private final UserRepository userRepository;
-    private final SupplierRepository supplierRepository;
-    private static final String UPLOAD_DIR = "uploads/";
+    private final DeliveryZoneRepository zoneRepository;
 
-    public SupplierProfileController(SupplierService supplierService, UserRepository userRepository, SupplierRepository supplierRepository) {
+    public SupplierProfileController(SupplierService supplierService, DeliveryZoneRepository zoneRepository) {
         this.supplierService = supplierService;
-        this.userRepository = userRepository;
-        this.supplierRepository = supplierRepository;
+        this.zoneRepository = zoneRepository;
     }
 
     @GetMapping("/edit")
     @Transactional(readOnly = true)
-    public String showProfileForm(Model model) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String email = authentication.getName();
-        Users users = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Supplier supplier = supplierService.getSupplierByUser(users)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
-
+    public String showProfileForm(@AuthenticationPrincipal AppUserPrincipal principal, Model model) {
+        Supplier supplier = supplierService.requireForUser(principal.getId());
         model.addAttribute("supplier", supplier);
+        model.addAttribute("zones", zoneRepository.findByActiveTrueOrderBySortOrderAscNameAsc());
+        model.addAttribute("selectedZoneIds", supplier.getZones().stream().map(z -> z.getId()).toList());
         return "manage-profile";
     }
 
     @PostMapping("/update")
-    @Transactional
-    public String updateSupplierProfile(@ModelAttribute Supplier supplier,
-                                        @RequestParam("image") MultipartFile imageFile,
-                                        Principal principal,
-                                        RedirectAttributes redirectAttributes) {
-        String email = principal.getName();
-        Users users = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Supplier existingSupplier = supplierRepository.findByUsers(users)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
-
-        existingSupplier.setName(supplier.getName());
-        existingSupplier.setLocation(supplier.getLocation());
-        existingSupplier.setContactDetails(supplier.getContactDetails());
-        existingSupplier.setPricing(supplier.getPricing());
-        existingSupplier.setDeliveryRadiusKm(supplier.getDeliveryRadiusKm()); // ✅ New field
-        existingSupplier.setPromotionCode(supplier.getPromotionCode());
-        existingSupplier.setPromotionDiscount(supplier.getPromotionDiscount());
-        existingSupplier.setPromotionExpiry(supplier.getPromotionExpiry());
-
-        if (!imageFile.isEmpty()) {
-            try {
-                Path uploadPath = Paths.get(UPLOAD_DIR);
-                if (!Files.exists(uploadPath)) {
-                    Files.createDirectories(uploadPath);
-                }
-                String fileExtension = imageFile.getOriginalFilename().substring(imageFile.getOriginalFilename().lastIndexOf("."));
-                String newFileName = UUID.randomUUID() + fileExtension;
-                Path filePath = uploadPath.resolve(newFileName);
-                Files.write(filePath, imageFile.getBytes());
-                existingSupplier.setImagePath("/uploads/" + newFileName);
-            } catch (IOException e) {
-                redirectAttributes.addFlashAttribute("error", "Failed to upload image.");
-                return "redirect:/supplier/profile/edit";
-            }
+    public String updateProfile(@RequestParam String name,
+                                @RequestParam String location,
+                                @RequestParam(required = false) String contactDetails,
+                                @RequestParam(required = false) String description,
+                                @RequestParam(defaultValue = "10") double deliveryRadiusKm,
+                                @RequestParam(required = false) List<Long> zoneIds,
+                                @RequestParam(required = false) String promotionCode,
+                                @RequestParam(required = false) Double promotionDiscount,
+                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime promotionExpiry,
+                                @RequestParam(value = "image", required = false) MultipartFile image,
+                                @AuthenticationPrincipal AppUserPrincipal principal,
+                                RedirectAttributes ra) {
+        try {
+            supplierService.updateProfile(principal.getId(), name, location, contactDetails, description,
+                    deliveryRadiusKm, zoneIds, promotionCode, promotionDiscount, promotionExpiry, image);
+            ra.addFlashAttribute("success", "Depot profile saved.");
+            return "redirect:/supplier-dashboard";
+        } catch (BusinessException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/supplier/profile/edit";
         }
-
-        supplierRepository.save(existingSupplier);
-        redirectAttributes.addFlashAttribute("success", "Profile updated successfully!");
-        return "redirect:/supplier-dashboard";
     }
 
-    // ✅ New Endpoint: Toggle Availability
     @PostMapping("/toggle-availability")
-    @Transactional
-    public String toggleAvailability(Principal principal, RedirectAttributes redirectAttributes) {
-        String email = principal.getName();
-        Users users = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Supplier supplier = supplierRepository.findByUsers(users)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
-
-        boolean newStatus = !supplier.isAvailable();
-        supplierService.toggleAvailability(supplier.getId(), newStatus);
-        redirectAttributes.addFlashAttribute("success", "Availability updated to " + (newStatus ? "Available" : "Unavailable"));
-        return "redirect:/supplier-dashboard";
-    }
-
-    // ✅ New Endpoint: Add Promotion
-    @PostMapping("/add-promotion")
-    @Transactional
-    public String addPromotion(@RequestParam("promotionCode") String promotionCode,
-                               @RequestParam("discount") double discount,
-                               @RequestParam("expiry") String expiry,
-                               Principal principal,
-                               RedirectAttributes redirectAttributes) {
-        String email = principal.getName();
-        Users users = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Supplier supplier = supplierRepository.findByUsers(users)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
-
-        LocalDateTime expiryDate = LocalDateTime.parse(expiry);
-        supplierService.addPromotion(supplier.getId(), promotionCode, discount, expiryDate);
-        redirectAttributes.addFlashAttribute("success", "Promotion added successfully!");
+    public String toggleAvailability(@AuthenticationPrincipal AppUserPrincipal principal, RedirectAttributes ra) {
+        try {
+            boolean nowOnline = supplierService.toggleAvailability(principal.getId());
+            ra.addFlashAttribute("success", nowOnline
+                    ? "You are now online and accepting orders."
+                    : "You are now offline. Customers will not be able to place new orders.");
+        } catch (BusinessException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/supplier-dashboard";
     }
 }

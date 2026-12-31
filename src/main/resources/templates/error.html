@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap narrow" style="padding-top:36px">
+  <div class="card">
+    <h1 th:text="${title != null ? title : 'Something went wrong'}">Error</h1>
+    <p class="muted" th:text="${message != null ? message : 'We could not complete that request. Please try again.'}"></p>
+    <div class="btn-row">
+      <a href="/" class="btn btn-primary">Go Home</a>
+      <a href="/track" class="btn btn-secondary">Track an Order</a>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

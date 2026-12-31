@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Products & Stock')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Products &amp; Inventory</h1>
+    <a href="/supplier-dashboard" class="small">← Dashboard</a>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <h2>Your Water Catalogue</h2>
+      <div th:if="${#lists.isEmpty(products)}" class="card">
+        <p class="muted" style="margin:0">No products yet. Add your sachet bags, bottle packs, dispenser refills or tanker water on the right.</p>
+      </div>
+      <div class="card card-tight" th:each="p : ${products}">
+        <div class="row-between">
+          <div>
+            <span class="badge badge-muted" th:text="${p.category.label}"></span>
+            <span th:if="${!p.active}" class="badge badge-danger">Hidden</span>
+            <h3 style="margin-top:4px" th:text="${p.name}"></h3>
+            <div class="muted small" th:text="${p.unitLabel} + ' · ' + ${@fmt.money(p.unitPrice)}"></div>
+          </div>
+          <div style="text-align:right">
+            <div th:if="${p.stockTracked}" class="small">
+              Stock: <strong th:text="${p.stockQuantity}">0</strong>
+              <span th:if="${p.lowStock}" class="badge badge-danger">Low</span>
+            </div>
+            <div th:if="${!p.stockTracked}" class="muted small">Unlimited</div>
+          </div>
+        </div>
+        <div th:if="${p.stockTracked}" class="btn-row" style="margin-top:8px">
+          <form th:action="@{/supplier/products/{id}/stock(id=${p.id})}" method="post" class="inline-form">
+            <input type="hidden" name="delta" value="20">
+            <button type="submit" class="btn btn-secondary btn-sm">+20 Stock</button>
+          </form>
+          <form th:action="@{/supplier/products/{id}/stock(id=${p.id})}" method="post" class="inline-form">
+            <input type="hidden" name="delta" value="-5">
+            <button type="submit" class="btn btn-secondary btn-sm">−5</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add a Product</h2>
+      <form th:action="@{/supplier/products/save}" method="post">
+        <div class="field">
+          <label for="name">Product name</label>
+          <input id="name" type="text" name="name" required placeholder="e.g. Sachet Water (Pure Water)">
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+              <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="unitPrice">Price (GH₵)</label>
+            <input id="unitPrice" type="number" name="unitPrice" step="0.01" min="0.50" required placeholder="12.00">
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="unitLabel">Pack / unit description</label>
+            <input id="unitLabel" type="text" name="unitLabel" required placeholder="bag of 30 sachets">
+          </div>
+          <div class="field">
+            <label for="volumeLitres">Litres (optional)</label>
+            <input id="volumeLitres" type="number" name="volumeLitres" step="0.1" min="0" placeholder="15">
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="stockQuantity">Stock count <span class="muted">(blank = unlimited)</span></label>
+            <input id="stockQuantity" type="number" name="stockQuantity" min="0" placeholder="100">
+          </div>
+          <div class="field">
+            <label for="lowStockThreshold">Low-stock alert at</label>
+            <input id="lowStockThreshold" type="number" name="lowStockThreshold" min="0" placeholder="15">
+          </div>
+        </div>
+        <div class="field">
+          <label for="description">Short note (optional)</label>
+          <textarea id="description" name="description" placeholder="e.g. Chilled or room temperature, FDA approved."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save Product</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

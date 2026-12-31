@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Orders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>All Orders</h1>
+    <a th:href="@{/admin/reports/orders.csv(days=${days})}" class="btn btn-secondary btn-sm">Export CSV</a>
+  </div>
+
+  <form action="/admin/orders" method="get" class="card card-tight grid grid-4" style="align-items:end">
+    <div class="field" style="margin:0">
+      <label for="q">Search ref / name / phone</label>
+      <input id="q" type="text" name="q" th:value="${q}" placeholder="AQ-...">
+    </div>
+    <div class="field" style="margin:0">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All</option>
+        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${selectedStatus == s.name()}"></option>
+      </select>
+    </div>
+    <div class="field" style="margin:0">
+      <label for="supplierId">Depot</label>
+      <select id="supplierId" name="supplierId">
+        <option value="">All</option>
+        <option th:each="sup : ${suppliers}" th:value="${sup.id}" th:text="${sup.name}"
+                th:selected="${selectedSupplierId != null and selectedSupplierId == sup.id}"></option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+
+  <div class="card card-tight table-wrap">
+    <table>
+      <thead><tr><th>Ref</th><th>Date</th><th>Customer</th><th>Depot</th><th>Zone</th><th>Total</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${orders}">
+          <td class="mono"><a th:if="${o.reference != null}" th:href="@{/track/{r}(r=${o.reference})}" th:text="${o.reference}"></a><span th:if="${o.reference == null}" th:text="'#' + ${o.id}"></span></td>
+          <td class="small" th:text="${@fmt.dateTime(o.orderDate)}"></td>
+          <td class="small"><span th:text="${o.customerName}"></span><br><span class="muted" th:text="${@fmt.maskPhone(o.customerPhone)}"></span></td>
+          <td class="small" th:text="${o.supplier != null ? o.supplier.name : ''}"></td>
+          <td class="small" th:text="${o.zone != null ? o.zone.name : ''}"></td>
+          <td><strong th:text="${@fmt.money(o.grandTotal)}"></strong></td>
+          <td><span class="badge" th:classappend="'badge-' + ${o.orderStatus.css}" th:text="${o.orderStatus.label}"></span></td>
+          <td><span th:if="${o.paymentStatus != null}" class="badge" th:classappend="'badge-' + ${o.paymentStatus.css}" th:text="${o.paymentStatus.label}"></span></td>
+          <td>
+            <form th:if="${o.active}" th:action="@{/admin/orders/{id}/cancel(id=${o.id})}" method="post"
+                  class="inline-form" data-confirm="Cancel this order?">
+              <input type="hidden" name="reason" value="Cancelled by admin">
+              <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(orders)}"><td colspan="9" class="muted">No orders match this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

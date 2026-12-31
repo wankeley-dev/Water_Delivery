@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Auto-Deliver Subscriptions')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1>Recurring Water Deliveries</h1>
+  <p class="muted">Never run out of sachet bags or dispenser water. Set a schedule once and pay Cash on Delivery each time — pause, skip or cancel whenever you like.</p>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <h2>Your Schedules</h2>
+      <div th:if="${#lists.isEmpty(subscriptions)}" class="card">
+        <p class="muted" style="margin:0">You have no recurring deliveries yet.</p>
+      </div>
+      <div class="card card-tight" th:each="s : ${subscriptions}">
+        <div class="row-between">
+          <strong th:text="${s.quantity} + ' × ' + ${s.product.name}"></strong>
+          <span class="badge"
+                th:classappend="${s.status.name() == 'ACTIVE' ? 'badge-ok' : (s.status.name() == 'PAUSED' ? 'badge-pending' : 'badge-muted')}"
+                th:text="${s.status.name()}">ACTIVE</span>
+        </div>
+        <p class="small muted" style="margin:4px 0">
+          <span th:text="${s.supplier.name}"></span> &middot;
+          <span th:text="${s.frequency.label}"></span> &middot;
+          <span th:text="${@fmt.slot(s.timeSlot)}"></span>
+        </p>
+        <p class="small" style="margin:4px 0">
+          <strong>Next delivery:</strong> <span th:text="${@fmt.dateLong(s.nextDeliveryDate)}"></span>
+        </p>
+        <p class="small muted" style="margin:4px 0"
+           th:text="${(s.zone != null ? s.zone.name + ' – ' : '') + s.landmark}"></p>
+        <p class="small muted" th:if="${s.lastRunMessage}" th:text="'Last run: ' + ${s.lastRunMessage}"></p>
+
+        <div class="btn-row" style="margin-top:8px" th:if="${s.status.name() != 'CANCELLED'}">
+          <form th:if="${s.status.name() == 'ACTIVE'}" th:action="@{/subscriptions/{id}/skip(id=${s.id})}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-secondary btn-sm">Skip Next</button>
+          </form>
+          <form th:if="${s.status.name() == 'ACTIVE'}" th:action="@{/subscriptions/{id}/pause(id=${s.id})}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-secondary btn-sm">Pause</button>
+          </form>
+          <form th:if="${s.status.name() == 'PAUSED'}" th:action="@{/subscriptions/{id}/resume(id=${s.id})}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-primary btn-sm">Resume</button>
+          </form>
+          <form th:action="@{/subscriptions/{id}/cancel(id=${s.id})}" method="post" class="inline-form"
+                data-confirm="Cancel this recurring delivery?">
+            <button type="submit" class="btn btn-ghost btn-sm">Cancel</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Start a Recurring Delivery</h2>
+      <form th:action="@{/subscriptions/new}" method="post">
+        <div class="field">
+          <label for="productId">Water &amp; Depot</label>
+          <select id="productId" name="productId" required>
+            <option th:each="p : ${products}" th:value="${p.id}"
+                    th:text="${p.supplier.name + ' – ' + p.name + ' (' + @fmt.money(p.unitPrice) + ')'}"></option>
+          </select>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="quantity">Quantity</label>
+            <input id="quantity" type="number" name="quantity" value="2" min="1" max="100" required>
+          </div>
+          <div class="field">
+            <label for="frequency">How often</label>
+            <select id="frequency" name="frequency" required>
+              <option th:each="f : ${frequencies}" th:value="${f.name()}" th:text="${f.label}"></option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="firstDate">First delivery date</label>
+            <input id="firstDate" type="date" name="firstDate" th:value="${defaultDate}" th:min="${today}" required>
+          </div>
+          <div class="field">
+            <label for="timeSlot">Time window</label>
+            <select id="timeSlot" name="timeSlot" required>
+              <option th:each="s : ${slots}" th:value="${s.code}" th:text="${s.label}"></option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="zoneId">Area</label>
+          <select id="zoneId" name="zoneId" required>
+            <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name} + ' (' + ${@fmt.money(z.deliveryFee)} + ')'"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="landmark">Landmark</label>
+          <input id="landmark" type="text" name="landmark" required placeholder="e.g. Behind Teshie Camp 2 junction">
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="contactName">Contact name</label>
+            <input id="contactName" type="text" name="contactName" th:value="${user.fullName}" required>
+          </div>
+          <div class="field">
+            <label for="contactPhone">Phone</label>
+            <input id="contactPhone" type="tel" name="contactPhone" th:value="${defaultPhone}" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Schedule Recurring Delivery</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

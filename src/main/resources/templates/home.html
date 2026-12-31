@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Order Clean Water')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Clean water delivered to your gate.</h1>
+    <p>Order sachet bags, bottled packs, 18.9 L dispenser refills or tanker water from verified depots in Teshie, Nungua, Ashaiman &amp; across Greater Accra. No account needed.</p>
+    <form action="/" method="get" class="search-box">
+      <select name="zoneId" aria-label="Choose your area">
+        <option value="">All areas</option>
+        <option th:each="z : ${zones}" th:value="${z.id}"
+                th:text="${z.name} + ' (delivery ' + ${@fmt.money(z.deliveryFee)} + ')'"
+                th:selected="${selectedZoneId != null and selectedZoneId == z.id}"></option>
+      </select>
+      <input type="text" name="q" th:value="${query}" placeholder="Search depot or neighbourhood (e.g. Teshie, Ashaiman)">
+      <button type="submit" class="btn btn-primary">Find Water</button>
+    </form>
+  </div>
+</section>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+
+  <div class="chips" th:if="${!#lists.isEmpty(zones)}">
+    <a href="/" class="chip" th:classappend="${selectedZoneId == null} ? 'active'">All Areas</a>
+    <a th:each="z : ${zones}" th:href="@{/(zoneId=${z.id})}" class="chip"
+       th:classappend="${selectedZoneId != null and selectedZoneId == z.id} ? 'active'"
+       th:text="${z.name}">Teshie</a>
+  </div>
+
+  <div class="section-head">
+    <h2>Depots delivering now</h2>
+    <a href="/suppliers" class="small">View all depots</a>
+  </div>
+
+  <div th:if="${#lists.isEmpty(suppliers)}" class="card">
+    <h3>No depots are online for this area right now</h3>
+    <p class="muted">Try another nearby area or check the full list of depots to see when they reopen.</p>
+    <div class="btn-row">
+      <a href="/" class="btn btn-secondary">Show all areas</a>
+      <a href="/suppliers" class="btn btn-primary">See all depots</a>
+    </div>
+  </div>
+
+  <div class="grid grid-3" th:if="${!#lists.isEmpty(suppliers)}">
+    <article class="card supplier-card" th:each="card : ${suppliers}">
+      <img th:if="${card.supplier.imagePath != null and !#strings.isEmpty(card.supplier.imagePath)}"
+           th:src="${card.supplier.imagePath}" th:alt="${card.supplier.name}" class="supplier-img" loading="lazy">
+      <div th:if="${card.supplier.imagePath == null or #strings.isEmpty(card.supplier.imagePath)}"
+           class="supplier-placeholder" th:text="${#strings.substring(card.supplier.name, 0, 1)}">A</div>
+
+      <div class="supplier-body">
+        <div class="row-between">
+          <h3 style="margin:0" th:text="${card.supplier.name}">Depot</h3>
+          <span class="badge badge-ok">Open</span>
+        </div>
+        <div class="muted small" th:text="${card.supplier.location}">Location</div>
+        <div class="row-between small" style="margin-top:4px">
+          <span th:if="${card.startingPrice != null}">From <strong th:text="${@fmt.money(card.startingPrice)}">GH₵ 12.00</strong></span>
+          <span th:if="${card.reviewCount > 0}" th:text="'★ ' + ${card.averageRating} + ' (' + ${card.reviewCount} + ')'">★ 4.8</span>
+          <span th:if="${card.reviewCount == 0}" class="muted">New depot</span>
+        </div>
+        <div th:if="${card.hasPromo}" style="margin-top:4px">
+          <span class="badge badge-pending"
+                th:text="${card.supplier.promotionDiscount} + '% off – ' + ${card.supplier.promotionCode}">Promo</span>
+        </div>
+      </div>
+
+      <div class="supplier-footer">
+        <a th:href="@{/suppliers/{id}(id=${card.supplier.id})}" class="btn btn-primary btn-block">See Water &amp; Prices</a>
+      </div>
+    </article>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:24px">
+    <div class="card card-tight">
+      <h3>Landmark delivery</h3>
+      <p class="muted small" style="margin:0">No street number? Just tell us the nearest junction, shop or mosque — or add GhanaPost GPS.</p>
+    </div>
+    <div class="card card-tight">
+      <h3>Pay how you prefer</h3>
+      <p class="muted small" style="margin:0">Pay Cash on Delivery at your gate<span th:if="${momoEnabled}"> or pay instantly with MTN MoMo, Telecel Cash &amp; AirtelTigo Money</span>.</p>
+    </div>
+    <div class="card card-tight">
+      <h3>Track every step</h3>
+      <p class="muted small" style="margin:0">Get an order code like <span class="mono">AQ-7K4M2P</span> to follow confirmation, rider dispatch and delivery.</p>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

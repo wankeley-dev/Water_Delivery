@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Order ' + ${order.reference})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap narrow">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+
+  <div class="card">
+    <div class="row-between">
+      <div>
+        <div class="muted small">Order Reference</div>
+        <h1 class="mono" style="margin:0" th:text="${order.reference != null ? order.reference : '#' + order.id}">AQ-000000</h1>
+      </div>
+      <span class="badge" th:classappend="'badge-' + ${order.orderStatus.css}"
+            th:text="${order.orderStatus.label}">Pending</span>
+    </div>
+
+    <!-- Progress stepper -->
+    <div class="steps" th:if="${order.orderStatus.name() != 'CANCELLED'}">
+      <div class="step" th:classappend="${order.orderStatus.step > 1} ? 'done' : (${order.orderStatus.step == 1} ? 'now')">1. Placed</div>
+      <div class="step" th:classappend="${order.orderStatus.step > 2} ? 'done' : (${order.orderStatus.step == 2} ? 'now')">2. Confirmed</div>
+      <div class="step" th:classappend="${order.orderStatus.step > 3} ? 'done' : (${order.orderStatus.step == 3} ? 'now')">3. On the Way</div>
+      <div class="step" th:classappend="${order.orderStatus.step >= 4} ? 'done'">4. Delivered</div>
+    </div>
+
+    <div th:if="${order.orderStatus.name() == 'CANCELLED'}" class="alert alert-err" style="margin-top:12px">
+      <strong>Order cancelled.</strong>
+      <span th:if="${order.cancelReason}" th:text="' Reason: ' + ${order.cancelReason}"></span>
+    </div>
+
+    <!-- Unpaid Mobile Money banner -->
+    <div th:if="${canPayOrSwitch}" class="alert alert-warn" style="margin-top:12px">
+      <strong>Mobile Money payment not completed yet.</strong>
+      <p class="small" style="margin:6px 0 10px">Complete payment now or switch to Cash on Delivery so the depot can dispatch your water.</p>
+      <div class="btn-row">
+        <form th:action="@{/track/{ref}/pay(ref=${order.reference})}" method="post" class="inline-form">
+          <input type="hidden" name="t" th:value="${token}">
+          <button type="submit" class="btn btn-primary btn-sm">Pay with Mobile Money</button>
+        </form>
+        <form th:action="@{/track/{ref}/switch-cod(ref=${order.reference})}" method="post" class="inline-form">
+          <input type="hidden" name="t" th:value="${token}">
+          <button type="submit" class="btn btn-secondary btn-sm">Switch to Cash on Delivery</button>
+        </form>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Rider details when assigned -->
+    <div th:if="${order.driver != null}" class="card card-tight" style="background:var(--brand-soft);border-color:var(--brand)">
+      <div class="row-between">
+        <div>
+          <div class="small muted">Your delivery rider</div>
+          <strong th:text="${order.driver.fullName}">Rider</strong>
+          <div class="small" th:text="${@fmt.phone(order.driver.contact)}">055 000 0000</div>
+        </div>
+        <div class="btn-row">
+          <a th:href="${fmt.tel(order.driver.contact)}" class="btn btn-primary btn-sm">Call Rider</a>
+          <a th:href="${fmt.whatsapp(order.driver.contact, 'Hello, I am waiting for AquaFlow order ' + order.reference)}"
+             target="_blank" rel="noopener" class="btn btn-secondary btn-sm">WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Items -->
+    <h3>Items</h3>
+    <div th:if="${!order.legacy}">
+      <div th:each="item : ${order.items}" class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <span th:text="${item.quantity} + ' × ' + ${item.productName} + ' (' + ${item.unitLabel} + ')'"></span>
+        <strong th:text="${@fmt.money(item.lineTotal)}"></strong>
+      </div>
+    </div>
+    <div th:if="${order.legacy}" class="small" th:text="${order.itemsSummary}"></div>
+
+    <div class="small" style="margin-top:10px">
+      <div class="row-between" th:if="${order.subtotal != null}">
+        <span>Subtotal</span><span th:text="${@fmt.money(order.subtotal)}"></span>
+      </div>
+      <div class="row-between" th:if="${order.deliveryFee != null}">
+        <span>Delivery fee</span><span th:text="${@fmt.money(order.deliveryFee)}"></span>
+      </div>
+      <div class="row-between" th:if="${order.discount != null and order.discount.signum() > 0}" style="color:var(--ok)">
+        <span>Discount</span><span th:text="'− ' + ${@fmt.money(order.discount)}"></span>
+      </div>
+      <div class="row-between" style="margin-top:6px;font-size:1rem">
+        <strong>Total</strong><strong th:text="${@fmt.money(order.grandTotal)}"></strong>
+      </div>
+      <div class="row-between" style="margin-top:6px">
+        <span>Payment</span>
+        <span>
+          <span th:text="${order.paymentMethodOrDefault.label}">Cash</span> &middot;
+          <span th:if="${order.paymentStatus != null}" class="badge"
+                th:classappend="'badge-' + ${order.paymentStatus.css}"
+                th:text="${order.paymentStatus.label}">Unpaid</span>
+        </span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Delivery details -->
+    <div class="small">
+      <p><strong>Depot:</strong> <span th:text="${order.supplier.name}"></span>
+        <span th:if="${order.supplier.contactDetails}">
+          &middot; <a th:href="${fmt.tel(order.supplier.contactDetails)}" th:text="${order.supplier.contactDetails}"></a>
+        </span>
+      </p>
+      <p><strong>Deliver to:</strong> <span th:text="${order.deliveryAddress}"></span></p>
+      <p th:if="${order.deliveryDate != null}"><strong>Scheduled:</strong>
+        <span th:text="${@fmt.friendlyDate(order.deliveryDate, today)} + ' · ' + ${order.slotLabel}"></span>
+      </p>
+      <p th:if="${order.customerNote}"><strong>Note:</strong> <span th:text="${order.customerNote}"></span></p>
+    </div>
+
+    <!-- Actions -->
+    <div class="btn-row" style="margin-top:14px">
+      <a th:if="${order.orderStatus.name() == 'DELIVERED' and isCustomer}" href="/reviews" class="btn btn-primary btn-sm">Rate this delivery</a>
+      <form th:if="${canCancel}" th:action="@{/track/{ref}/cancel(ref=${order.reference})}" method="post"
+            class="inline-form" data-confirm="Cancel this water order?">
+        <input type="hidden" name="t" th:value="${token}">
+        <input type="hidden" name="reason" value="Cancelled by customer">
+        <button type="submit" class="btn btn-secondary btn-sm">Cancel Order</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="card" th:if="${!#lists.isEmpty(order.events)}">
+    <h2>Delivery Timeline</h2>
+    <ul class="timeline">
+      <li th:each="ev : ${order.events}">
+        <div th:text="${ev.message}">Order placed</div>
+        <div class="muted small" th:text="${@fmt.dateTime(ev.createdAt)} + ' · ' + ${ev.actor}"></div>
+      </li>
+    </ul>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

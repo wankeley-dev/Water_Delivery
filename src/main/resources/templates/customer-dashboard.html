@@ -1,188 +1,98 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AquaFlow - Customer Dashboard</title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    body {
-      background: linear-gradient(135deg, #e6f3ff 0%, #b3d9ff 100%);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    @keyframes waterDrop {
-      0% { transform: translateY(-20px); opacity: 0; }
-      50% { transform: translateY(0); opacity: 1; }
-      100% { transform: translateY(20px); opacity: 0; }
-    }
-    .water-drop {
-      animation: waterDrop 3s infinite ease-in-out;
-      position: absolute;
-    }
-    .supplier-card {
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .supplier-card:hover {
-      transform: translateY(-10px);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-    }
-    .search-bar:focus-within {
-      box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
-    }
-    .popup {
-      display: none;
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(255, 255, 255, 0.95);
-      padding: 2rem;
-      border-radius: 1rem;
-      box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
-      z-index: 1000;
-      backdrop-filter: blur(5px);
-    }
-    @media (max-width: 767px) {
-  .header-btn {
-    padding: 0.375rem 0.75rem;
-    font-size: 0.75rem;
-  }
-  .header-btn .full-text { display: none; }
-  .header-btn .short-text { display: inline; }
-}
-  </style>
-</head>
-<body class="relative">
-<!-- Water drop decorations -->
-<div class="water-drop text-blue-400 text-2xl" style="left: 5%; top: 15%; animation-delay: 0s;">💧</div>
-<div class="water-drop text-blue-300 text-3xl" style="right: 10%; top: 25%; animation-delay: 1s;">💧</div>
-<div class="water-drop text-blue-200 text-xl" style="left: 15%; bottom: 20%; animation-delay: 2s;">💧</div>
+<head th:replace="~{fragments/layout :: head('My Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
 
-<!-- Header -->
-<header class="bg-white/90 backdrop-blur-sm shadow-lg fixed w-full z-20">
-  <div class="container mx-auto px-4 py-4 flex items-center overflow-x-auto whitespace-nowrap">
-    <div class="flex items-center flex-shrink-0">
-      <i class="fas fa-tint text-blue-600 text-2xl mr-2"></i>
-      <h1 class="text-xl font-bold text-blue-800">AquaFlow</h1>
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+
+  <div class="row-between" style="margin-bottom:16px">
+    <div>
+      <h1 style="margin:0" th:text="'Akwaaba, ' + ${user.firstName}">Akwaaba</h1>
+      <div class="muted small" th:if="${user.business and user.businessName != null}" th:text="${user.businessName} + ' (Business Account)'"></div>
     </div>
-    <div class="flex items-center gap-2 md:gap-4 ml-auto">
-      <button id="infoPopupBtn" class="text-blue-600 hover:text-blue-800 transition flex-shrink-0">
-        <i class="fas fa-info-circle text-lg"></i>
-      </button>
-      <a href="/orders/my-orders" class="bg-purple-500 text-white px-2 py-1 rounded-full hover:bg-purple-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
-        <i class="fas fa-history mr-1"></i><span class="hidden md:inline">Order History</span><span class="md:hidden">History</span>
-      </a>
-      <a href="/reviews" class="bg-green-500 text-white px-2 py-1 rounded-full hover:bg-green-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
-        <i class="fas fa-star mr-1"></i><span class="hidden md:inline">Leave a Review</span><span class="md:hidden">Review</span>
-      </a>
-      <a href="/logout" class="bg-red-500 text-white px-2 py-1 rounded-full hover:bg-red-600 transition transform hover:scale-105 text-xs md:px-4 md:py-2 md:text-sm flex-shrink-0">
-        <i class="fas fa-sign-out-alt mr-1"></i><span class="hidden md:inline">Logout</span><span class="md:hidden">Logout</span>
-      </a>
+    <div class="btn-row">
+      <a href="/subscriptions" class="btn btn-secondary btn-sm">Auto-Deliver (<span th:text="${subscriptionsCount}">0</span>)</a>
+      <a href="/groups" class="btn btn-secondary btn-sm">Compound Order</a>
+      <a href="/reviews" class="btn btn-secondary btn-sm">Reviews</a>
     </div>
   </div>
-</header>
 
-<!-- Main Content -->
-<div class="container mx-auto px-4 py-20 relative z-10">
-  <!-- User Preferences -->
-  <div class="mb-12 pt-10 bg-white/80 p-6 rounded-xl shadow-lg">
-    <h2 class="text-2xl font-bold text-blue-800 mb-4">Your Preferences</h2>
-    <p th:if="${preferredSupplierId}" class="text-gray-600 text-sm">
-      <i class="fas fa-store text-blue-500 mr-2"></i>Preferred Supplier ID: <span th:text="${preferredSupplierId}"></span>
-    </p>
-    <p th:unless="${preferredSupplierId}" class="text-gray-600 text-sm">
-      <i class="fas fa-store text-blue-500 mr-2"></i>No preferred supplier set.
-    </p>
-    <p th:if="${preferredDeliveryTime}" class="text-gray-600 text-sm mt-2">
-      <i class="fas fa-clock text-blue-500 mr-2"></i>Preferred Delivery Time: <span th:text="${preferredDeliveryTime}"></span>
-    </p>
-    <p th:unless="${preferredDeliveryTime}" class="text-gray-600 text-sm mt-2">
-      <i class="fas fa-clock text-blue-500 mr-2"></i>No preferred delivery time set.
-    </p>
-    <a href="/profile/edit" class="mt-4 inline-block bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition">
-      <i class="fas fa-edit mr-2"></i>Edit Preferences
-    </a>
-  </div>
-
-  <!-- Search Form -->
-  <div class="mb-12">
-    <form action="/customer-dashboard" method="get" class="flex flex-col md:flex-row gap-4 search-bar bg-white/80 p-4 rounded-xl shadow-lg">
-      <input type="text" name="location" placeholder="Enter your location" required
-             class="flex-1 p-3 border border-blue-200 rounded-md focus:ring-blue-500 focus:border-blue-500 transition bg-transparent">
-      <button type="submit"
-              class="bg-blue-600 text-white px-6 py-3 rounded-full hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition transform hover:scale-105">
-        <i class="fas fa-search mr-2"></i>Search
-      </button>
-    </form>
-  </div>
-
-  <!-- Supplier List -->
-  <h2 class="text-3xl font-bold text-blue-800 mb-8 text-center">Available Water Suppliers</h2>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-    <div class="bg-white/90 backdrop-blur-sm rounded-xl shadow-md overflow-hidden supplier-card" th:each="supplier : ${suppliers}">
-      <img th:src="${supplier.imagePath}" alt="Supplier Image" class="w-full h-48 object-cover">
-      <div class="p-6">
-        <h3 class="text-xl font-semibold text-blue-800" th:text="${supplier.name}"></h3>
-        <p class="text-gray-600 text-sm mt-2"><i class="fas fa-map-marker-alt text-blue-500 mr-2"></i><span th:text="${supplier.location}"></span></p>
-        <p class="text-gray-600 text-sm"><i class="fas fa-tag text-blue-500 mr-2"></i>Price: <span th:text="${supplier.pricing}"></span></p>
-        <p class="text-gray-600 text-sm"><i class="fas fa-truck text-blue-500 mr-2"></i>Radius: <span th:text="${supplier.deliveryRadiusKm} + ' km'"></span></p>
-
-        <!-- Promotion -->
-        <p th:if="${supplier.promotionCode}" class="text-green-600 text-sm mt-2">
-          <i class="fas fa-gift mr-2"></i>Promo: <span th:text="${supplier.promotionCode} + ' (' + ${supplier.promotionDiscount} + '% off)'"></span>
-        </p>
-
-        <!-- Availability -->
-        <p class="text-sm mt-2" th:classappend="${supplier.isAvailable} ? 'text-green-600' : 'text-red-600'">
-          <i class="fas fa-circle mr-2"></i><span th:text="${supplier.isAvailable} ? 'Available' : 'Unavailable'"></span>
-        </p>
-
-        <!-- Star Rating -->
-        <div class="mt-3 flex items-center text-yellow-500">
-          <span th:each="star : ${#numbers.sequence(1, supplier.getAverageRating())}">
-            <i class="fas fa-star"></i>
-          </span>
-          <span th:if="${supplier.getAverageRating() < 5}" th:each="emptyStar : ${#numbers.sequence(supplier.getAverageRating()+1, 5)}">
-            <i class="far fa-star"></i>
-          </span>
-          <span class="ml-2 text-gray-600 text-sm" th:text="${supplier.getAverageRating()} + ' / 5'"></span>
-        </div>
-
-        <!-- Latest Review -->
-        <p class="text-gray-600 text-sm mt-3 italic" th:if="${supplier.latestReview}">
-          <i class="fas fa-comment text-blue-500 mr-2"></i>"<span th:text="${supplier.latestReview.content}"></span>"
-        </p>
-
-        <!-- Order Button -->
-        <a th:href="@{/order/{id}(id=${supplier.id})}"
-           class="mt-4 block text-center bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 transition transform hover:scale-105"
-           th:classappend="${!supplier.isAvailable} ? 'opacity-50 pointer-events-none' : ''">
-          <i class="fas fa-shopping-cart mr-2"></i>Order Now
-        </a>
+  <!-- Active deliveries -->
+  <div th:if="${!#lists.isEmpty(activeOrders)}" class="card" style="border-color:var(--brand)">
+    <h2>Active Deliveries</h2>
+    <div th:each="o : ${activeOrders}" class="row-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <strong class="mono" th:text="${o.reference != null ? o.reference : '#' + o.id}"></strong>
+        <span class="badge" th:classappend="'badge-' + ${o.orderStatus.css}" th:text="${o.orderStatus.label}"></span>
+        <div class="small muted" th:text="${o.supplier.name} + ' · ' + ${o.itemsSummary}"></div>
       </div>
+      <a th:if="${o.reference != null}" th:href="@{/track/{ref}(ref=${o.reference})}" class="btn btn-primary btn-sm">Track</a>
     </div>
   </div>
-</div>
 
-<!-- Info Popup -->
-<div id="infoPopup" class="popup">
-  <h2 class="text-2xl font-bold text-blue-800 mb-4">Welcome to AquaFlow!</h2>
-  <p class="text-gray-700 mb-4">Find the best water suppliers near you. Check availability, promotions, and order with ease!</p>
-  <button id="closePopup" class="bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition">Got it!</button>
-</div>
+  <!-- One-click reorder + preferences -->
+  <div class="grid grid-2">
+    <div class="card card-tight" th:if="${lastOrder != null}">
+      <div class="muted small">Order again in one tap</div>
+      <h3 style="margin-top:4px" th:text="${lastOrder.supplier.name}">Depot</h3>
+      <p class="small muted" th:text="${lastOrder.itemsSummary} + ' · ' + ${@fmt.money(lastOrder.grandTotal)}"></p>
+      <form th:action="@{/orders/{id}/reorder(id=${lastOrder.id})}" method="post">
+        <button type="submit" class="btn btn-primary btn-sm">Reorder Same Water</button>
+      </form>
+    </div>
 
-<script>
-  const popup = document.getElementById('infoPopup');
-  const popupBtn = document.getElementById('infoPopupBtn');
-  const closeBtn = document.getElementById('closePopup');
+    <div class="card card-tight">
+      <div class="muted small">Your preferences</div>
+      <p class="small" style="margin:6px 0">
+        <strong>Preferred depot:</strong>
+        <span th:text="${preferredSupplier != null ? preferredSupplier.name : 'Not set'}"></span>
+      </p>
+      <p class="small" style="margin:6px 0">
+        <strong>Preferred time:</strong>
+        <span th:text="${user.preferredDeliveryTime != null ? @fmt.slot(user.preferredDeliveryTime) : 'Not set'}"></span>
+      </p>
+      <a href="/account" class="btn btn-secondary btn-sm">Manage Account &amp; Addresses</a>
+    </div>
+  </div>
 
-  popupBtn.onclick = () => popup.style.display = 'block';
-  closeBtn.onclick = () => popup.style.display = 'none';
-  window.onclick = (e) => {
-    if (e.target === popup) popup.style.display = 'none';
-  };
-</script>
+  <!-- Browse depots -->
+  <div class="section-head">
+    <h2>Order Water Now</h2>
+  </div>
+  <form action="/customer-dashboard" method="get" class="card card-tight search-box" style="margin-bottom:16px">
+    <select name="zoneId" aria-label="Area">
+      <option value="">All areas</option>
+      <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"
+              th:selected="${selectedZoneId != null and selectedZoneId == z.id}"></option>
+    </select>
+    <input type="text" name="q" th:value="${query}" placeholder="Search depot or neighbourhood">
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+
+  <div class="grid grid-3">
+    <article class="card supplier-card" th:each="card : ${suppliers}">
+      <img th:if="${card.supplier.imagePath != null and !#strings.isEmpty(card.supplier.imagePath)}"
+           th:src="${card.supplier.imagePath}" th:alt="${card.supplier.name}" class="supplier-img" loading="lazy">
+      <div th:if="${card.supplier.imagePath == null or #strings.isEmpty(card.supplier.imagePath)}"
+           class="supplier-placeholder" th:text="${#strings.substring(card.supplier.name, 0, 1)}">A</div>
+      <div class="supplier-body">
+        <h3 style="margin:0" th:text="${card.supplier.name}">Depot</h3>
+        <div class="muted small" th:text="${card.supplier.location}"></div>
+        <div class="row-between small">
+          <span th:if="${card.startingPrice != null}">From <strong th:text="${@fmt.money(card.startingPrice)}"></strong></span>
+          <span th:if="${card.reviewCount > 0}" th:text="'★ ' + ${card.averageRating} + ' (' + ${card.reviewCount} + ')'"></span>
+        </div>
+      </div>
+      <div class="supplier-footer">
+        <a th:href="@{/suppliers/{id}(id=${card.supplier.id})}" class="btn btn-primary btn-block">Order Water</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

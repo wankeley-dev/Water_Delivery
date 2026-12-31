@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Compound & Community Orders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <h1>Compound &amp; Community Group Orders</h1>
+  <p class="muted">Share one link with neighbours in your compound, hostel or office. Everyone picks their water, one delivery arrives, and the delivery fee splits evenly.</p>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <h2>Group Orders You Organised</h2>
+      <div th:if="${#lists.isEmpty(groups)}" class="card">
+        <p class="muted" style="margin:0">You haven't started a compound order yet.</p>
+      </div>
+      <div class="card card-tight" th:each="g : ${groups}">
+        <div class="row-between">
+          <strong th:text="${g.title}"></strong>
+          <span class="badge" th:classappend="${g.status.name() == 'OPEN' ? 'badge-ok' : 'badge-muted'}" th:text="${g.status.name()}"></span>
+        </div>
+        <p class="small muted" style="margin:4px 0"
+           th:text="${g.supplier.name} + ' · ' + ${g.householdCount} + ' household(s) · ' + ${@fmt.date(g.deliveryDate)}"></p>
+        <a th:href="@{/group/{code}(code=${g.code})}" class="btn btn-secondary btn-sm">Open Group Page</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Start a Compound Order</h2>
+      <form th:action="@{/groups/new}" method="post">
+        <div class="field">
+          <label for="title">Group name</label>
+          <input id="title" type="text" name="title" required placeholder="e.g. Saturday Water – Mensah Compound">
+        </div>
+        <div class="field">
+          <label for="supplierId">Water depot</label>
+          <select id="supplierId" name="supplierId" required>
+            <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="zoneId">Area</label>
+          <select id="zoneId" name="zoneId" required>
+            <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name} + ' (' + ${@fmt.money(z.deliveryFee)} + ' split)'"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="landmark">Drop-off landmark</label>
+          <input id="landmark" type="text" name="landmark" required placeholder="e.g. Yellow compound gate behind Ashaiman Lebanon school">
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="deliveryDate">Delivery day</label>
+            <input id="deliveryDate" type="date" name="deliveryDate" th:value="${defaultDate}" th:min="${today}" required>
+          </div>
+          <div class="field">
+            <label for="timeSlot">Time window</label>
+            <select id="timeSlot" name="timeSlot" required>
+              <option th:each="s : ${slots}" th:value="${s.code}" th:text="${s.label}"></option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="openHours">Keep open for neighbours (hours)</label>
+          <input id="openHours" type="number" name="openHours" value="6" min="1" max="72">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Shareable Group Link</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

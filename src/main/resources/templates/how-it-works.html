@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('How It Works')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap narrow">
+  <h1>How AquaFlow Works</h1>
+  <div class="card">
+    <h3>1. Choose your area &amp; depot</h3>
+    <p class="muted">Pick your community (Teshie, Nungua, Ashaiman, Spintex, Sakumono, Tema and more) to see verified depots delivering to your area right now.</p>
+    <h3>2. Pick the water you actually buy</h3>
+    <p class="muted">Order bags of sachet pure water, packs of bottled water, 18.9 L dispenser refills, or tanker polytank fills — with transparent GH₵ prices and real stock counts.</p>
+    <h3>3. Describe your landmark</h3>
+    <p class="muted">Tell the rider the nearest junction, shop, church or gate colour. Add GhanaPost GPS or a one-tap phone GPS pin if you want.</p>
+    <h3>4. Pay Cash or Mobile Money &amp; track</h3>
+    <p class="muted">Pay Cash on Delivery or Mobile Money. Follow your order from confirmation to rider dispatch to your gate.</p>
+  </div>
+
+  <div class="card" th:if="${!#lists.isEmpty(zones)}">
+    <h2>Delivery Areas &amp; Fees</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Neighbourhoods</th><th>Delivery Fee</th></tr></thead>
+        <tbody>
+          <tr th:each="z : ${zones}">
+            <td><strong th:text="${z.name}"></strong></td>
+            <td class="muted small" th:text="${z.description}"></td>
+            <td th:text="${@fmt.money(z.deliveryFee)}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

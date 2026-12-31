@@ -11,18 +11,32 @@ import java.util.Optional;
 
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
 
-    // Existing Queries
-    @Query("SELECT s FROM Supplier s WHERE s.location LIKE %:location% AND s.isAvailable = true")
+    /** Suppliers a customer may order from: online, approved, account enabled. */
+    @Query("""
+            select distinct s from Supplier s join fetch s.users u left join fetch s.zones
+            where s.isAvailable = true
+              and (s.verified is null or s.verified = true)
+              and (u.enabled is null or u.enabled = true)
+            order by s.name""")
+    List<Supplier> findOrderable();
+
+    /** All approved suppliers with enabled accounts (including those currently offline). */
+    @Query("""
+            select distinct s from Supplier s join fetch s.users u left join fetch s.zones
+            where (s.verified is null or s.verified = true)
+              and (u.enabled is null or u.enabled = true)
+            order by s.isAvailable desc, s.name""")
+    List<Supplier> findListed();
+
+    @Query("select s from Supplier s where lower(s.location) like lower(concat('%', :location, '%')) and s.isAvailable = true")
     List<Supplier> searchByLocation(@Param("location") String location);
 
     Optional<Supplier> findByUsersId(Long usersId);
+
     Optional<Supplier> findByUsers(Users users);
-    Optional<Supplier> findByName(String name);
-    List<Supplier> findByNameContainingIgnoreCase(String name);
 
-    // ✅ New Queries
-    List<Supplier> findByIsAvailableTrue(); // Find available suppliers
-    List<Supplier> findByDeliveryRadiusKmGreaterThanEqual(double radius); // Find suppliers with sufficient delivery range
-    List<Supplier> findByPromotionCodeNotNull(); // Find suppliers with active promotions
+    List<Supplier> findAllByOrderByNameAsc();
 
+    @Query("select s from Supplier s where s.verified = false order by s.createdAt")
+    List<Supplier> findAwaitingApproval();
 }

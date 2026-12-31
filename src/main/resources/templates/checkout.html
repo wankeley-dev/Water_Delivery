@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Delivery Details & Checkout')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Delivery &amp; Payment</h1>
+    <a href="/cart" class="small">← Edit cart</a>
+  </div>
+
+  <div th:if="${currentUser == null}" class="alert alert-info">
+    Ordering as a guest — no account needed. Already have an account? <a href="/login?next=/checkout"><strong>Sign in</strong></a> to use your saved addresses.
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <form th:action="@{/checkout/place}" th:object="${form}" method="post" class="card">
+      <h2>1. Who should the rider call?</h2>
+      <div class="field">
+        <label for="contactName">Full name</label>
+        <input id="contactName" type="text" th:field="*{contactName}" required placeholder="e.g. Abena Osei">
+        <div class="err" th:errors="*{contactName}"></div>
+      </div>
+      <div class="field">
+        <label for="contactPhone">Ghana mobile number</label>
+        <input id="contactPhone" type="tel" th:field="*{contactPhone}" required placeholder="024 412 3456">
+        <div class="hint">MTN, Telecel or AirtelTigo — the rider calls this number when approaching.</div>
+        <div class="err" th:errors="*{contactPhone}"></div>
+      </div>
+      <div class="field">
+        <label for="contactEmail">E-mail address <span class="muted">(optional — for receipts)</span></label>
+        <input id="contactEmail" type="email" th:field="*{contactEmail}" placeholder="name@example.com">
+        <div class="err" th:errors="*{contactEmail}"></div>
+      </div>
+
+      <hr class="divider">
+      <h2>2. Where should we deliver?</h2>
+
+      <div th:if="${savedAddresses != null and !#lists.isEmpty(savedAddresses)}" class="field">
+        <label>Tap a saved address</label>
+        <div class="chips" style="margin:4px 0 0">
+          <button type="button" class="chip" th:each="a : ${savedAddresses}" data-fill-address="1"
+                  th:attr="data-zone=${a.zone != null ? a.zone.id : ''},data-landmark=${a.landmark},data-details=${a.addressDetails ?: ''},data-gps=${a.ghanaPostGps ?: ''}"
+                  th:text="${a.label} + ' – ' + ${a.landmark}">Home</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="zoneId">Area / Community</label>
+        <select id="zoneId" th:field="*{zoneId}" required>
+          <option value="" data-fee="0">Choose your area...</option>
+          <option th:each="z : ${zones}" th:value="${z.id}"
+                  th:attr="data-fee=${z.deliveryFee}"
+                  th:text="${z.name} + ' (' + ${@fmt.money(z.deliveryFee)} + ' delivery)'"></option>
+        </select>
+        <div class="err" th:errors="*{zoneId}"></div>
+      </div>
+
+      <div class="field">
+        <label for="landmark">Nearest landmark</label>
+        <input id="landmark" type="text" th:field="*{landmark}" required
+               placeholder="e.g. Behind Teshie First Junction Shell, opposite yellow pharmacy">
+        <div class="hint">Describe the junction, school, church, mosque or shop nearest to you.</div>
+        <div class="err" th:errors="*{landmark}"></div>
+      </div>
+
+      <div class="field">
+        <label for="addressDetails">House colour / gate / lane instructions <span class="muted">(optional)</span></label>
+        <input id="addressDetails" type="text" th:field="*{addressDetails}"
+               placeholder="e.g. Blue metal gate, 2nd house on the left; tricycle can enter">
+      </div>
+
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="ghanaPostGps">GhanaPost GPS <span class="muted">(optional)</span></label>
+          <input id="ghanaPostGps" type="text" th:field="*{ghanaPostGps}" placeholder="e.g. GZ-183-8164">
+        </div>
+        <div class="field">
+          <label>GPS Pin <span class="muted">(optional)</span></label>
+          <button type="button" id="pinGpsBtn" class="btn btn-secondary btn-block">Use my phone GPS</button>
+          <div id="gpsStatus" class="hint"></div>
+          <input type="hidden" id="latitude" th:field="*{latitude}">
+          <input type="hidden" id="longitude" th:field="*{longitude}">
+        </div>
+      </div>
+
+      <label th:if="${currentUser != null}" class="check-row" style="margin-bottom:10px">
+        <input type="checkbox" th:field="*{saveAddress}"> Save this address for next time
+      </label>
+
+      <hr class="divider">
+      <h2>3. When should it arrive?</h2>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="deliveryDate">Delivery day</label>
+          <input id="deliveryDate" type="date" th:field="*{deliveryDate}" th:min="${minDate}" th:max="${maxDate}" required>
+          <div class="err" th:errors="*{deliveryDate}"></div>
+        </div>
+        <div class="field">
+          <label for="slot">Time window</label>
+          <select id="slot" th:field="*{slot}" required>
+            <option th:each="s : ${slots}" th:value="${s.code}" th:text="${s.label}"></option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="customerNote">Note for the rider <span class="muted">(optional)</span></label>
+        <textarea id="customerNote" th:field="*{customerNote}" placeholder="e.g. Call when you reach the barrier, ask for Maame"></textarea>
+      </div>
+
+      <hr class="divider">
+      <h2>4. How will you pay?</h2>
+
+      <label class="radio-card">
+        <input type="radio" th:field="*{paymentMethod}" value="CASH_ON_DELIVERY" checked>
+        <div>
+          <strong>Cash on Delivery</strong>
+          <div class="muted small">Pay the rider in cash when your water arrives at your gate.</div>
+        </div>
+      </label>
+
+      <label class="radio-card" th:if="${momoEnabled}">
+        <input type="radio" th:field="*{paymentMethod}" value="MOBILE_MONEY">
+        <div>
+          <strong>Mobile Money (MTN MoMo, Telecel Cash, AirtelTigo)</strong>
+          <div class="muted small">Processed securely via Paystack. You'll approve the prompt on your phone.</div>
+        </div>
+      </label>
+      <p th:if="${!momoEnabled}" class="muted small">Mobile Money online checkout is currently offline — Cash on Delivery is available.</p>
+
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:12px">Place Order</button>
+    </form>
+
+    <!-- Order summary -->
+    <aside class="card">
+      <h2>Order Summary</h2>
+      <p class="muted small" th:text="'Depot: ' + ${cart.supplier.name}">Depot</p>
+      <div th:each="line : ${cart.lines}" class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <span th:text="${line.quantity} + ' × ' + ${line.product.name}">Item</span>
+        <strong th:text="${@fmt.money(line.lineTotal)}">GH₵ 12.00</strong>
+      </div>
+      <div class="row-between small" style="margin-top:10px">
+        <span>Water subtotal</span>
+        <span th:text="${@fmt.money(cart.subtotal)}">GH₵ 0.00</span>
+      </div>
+      <div class="row-between small" th:if="${cart.hasPromo}" style="color:var(--ok);margin-top:4px">
+        <span>Promotion discount</span>
+        <span th:text="'− ' + ${@fmt.money(cart.discount)}"></span>
+      </div>
+      <div class="row-between small" style="margin-top:4px">
+        <span>Delivery fee</span>
+        <span id="previewFee">GH₵ 0.00</span>
+      </div>
+      <hr class="divider">
+      <div class="row-between">
+        <strong>Total to pay</strong>
+        <strong style="font-size:1.25rem" id="previewTotal"
+                th:attr="data-subtotal=${cart.subtotalAfterDiscount()}"
+                th:text="${@fmt.money(cart.subtotalAfterDiscount())}">GH₵ 0.00</strong>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

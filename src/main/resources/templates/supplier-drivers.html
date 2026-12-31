@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Delivery Riders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="section-head">
+    <h1>Delivery Riders</h1>
+    <a href="/supplier-dashboard" class="small">← Dashboard</a>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <h2>Your Riders</h2>
+      <div th:if="${#lists.isEmpty(drivers)}" class="card">
+        <p class="muted" style="margin:0">No riders added yet. Add a tricycle or tanker rider on the right so you can assign deliveries to their phone.</p>
+      </div>
+      <div class="card card-tight" th:each="d : ${drivers}">
+        <div class="row-between">
+          <div>
+            <strong th:text="${d.fullName}"></strong>
+            <div class="small muted" th:text="${@fmt.phone(d.contact)}"></div>
+          </div>
+          <div class="btn-row">
+            <span class="badge" th:classappend="${d.active} ? 'badge-ok' : 'badge-danger'"
+                  th:text="${d.active} ? 'Active' : 'Disabled'"></span>
+            <form th:action="@{/supplier/drivers/{id}/toggle(id=${d.id})}" method="post" class="inline-form">
+              <button type="submit" class="btn btn-secondary btn-sm" th:text="${d.active} ? 'Disable' : 'Enable'"></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add a Delivery Rider</h2>
+      <p class="muted small">The rider signs in at <span class="mono">/login</span> using their phone number and password to see assigned stops.</p>
+      <form th:action="@{/supplier/drivers/add}" method="post">
+        <div class="field">
+          <label for="fullName">Rider full name</label>
+          <input id="fullName" type="text" name="fullName" required placeholder="e.g. Yaw Asante">
+        </div>
+        <div class="field">
+          <label for="phone">Ghana mobile number</label>
+          <input id="phone" type="tel" name="phone" required placeholder="055 222 3344">
+        </div>
+        <div class="field">
+          <label for="password">Password (min 8 characters)</label>
+          <input id="password" type="password" name="password" required minlength="8">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Rider Account</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

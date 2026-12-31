@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Track Your Order')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="wrap narrow">
+  <div th:replace="~{fragments/layout :: flashes}"></div>
+  <div class="card">
+    <h1>Track Your Water Delivery</h1>
+    <p class="muted">Enter the order reference (for example <span class="mono">AQ-7K4M2P</span>) and the phone number you ordered with.</p>
+    <form action="/track" method="get">
+      <div class="field">
+        <label for="ref">Order Reference</label>
+        <input id="ref" type="text" name="ref" th:value="${ref}" required placeholder="AQ-XXXXXX">
+      </div>
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input id="phone" type="tel" name="phone" required placeholder="024 412 3456">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Check Status</button>
+    </form>
+  </div>
+</main>
+
+<nav th:replace="~{fragments/layout :: bottomNav}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
